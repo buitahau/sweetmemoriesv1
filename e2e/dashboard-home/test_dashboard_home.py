@@ -210,7 +210,7 @@ def test_US_dashboard_home_3_2_after_sign_out_dashboard_redirects(auth_configure
 def test_US_dashboard_home_3_3_sign_out_ends_only_current_session(pw, auth_configured, seed, browser_with):
     """US-dashboard-home-3.3 (edge, session: user): signed in on two browsers, signing out in one leaves the other signed in."""
     sam = seed(name="Sam Tester")
-    second = add_seeded_session(sam, BASE)  # a refused seed must fail the test, not skip it
+    second = add_seeded_session(sam, BASE)  # seed() already skipped if the env is missing, so a refusal here is a real failure: do not add a skip
     first_page, _ = _open_dashboard(browser_with(sam), "3_3_browser_one")
     second_page, _ = _open_dashboard(browser_with(second), "3_3_browser_two")
     _sign_out(first_page)
