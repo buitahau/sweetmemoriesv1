@@ -27,7 +27,7 @@ SHOTS = pathlib.Path(__file__).parent / "screenshots"
 COOKIE_NAME = session_cookie_name(BASE)
 GREETING = re.compile(r"^Hi(,| there)")  # the dashboard h1: "Hi, <first name>" or "Hi there"
 
-# Flip to True once dashboard-home tasks 02 (Sign out button) and 03 (sign-out flow) land.
+# Flip to True once dashboard-home task 03 (sign-out flow) lands. The button itself (task 02) is checked in 1.1.
 SIGN_OUT_DELIVERED = False
 SIGN_OUT_PENDING = "BLOCKED: the Sign out button and flow land in dashboard-home tasks 02 and 03"
 needs_sign_out = pytest.mark.skipif(not SIGN_OUT_DELIVERED, reason=SIGN_OUT_PENDING)
@@ -70,8 +70,7 @@ def test_US_dashboard_home_1_1_signed_in_user_sees_greeting(auth_configured, see
     assert resp is not None and resp.status == 200
     assert urlparse(page.url).path == "/dashboard"
     expect(page.get_by_role("heading", level=1)).to_have_text("Hi, Sam")
-    if not SIGN_OUT_DELIVERED:
-        pytest.skip(f"status and greeting passed; Sign out button not checked. {SIGN_OUT_PENDING}")
+    # The Sign out button is delivered by task 02, so this check no longer waits for the flow (task 03).
     expect(page.get_by_role("button", name="Sign out")).to_be_visible()
 
 
