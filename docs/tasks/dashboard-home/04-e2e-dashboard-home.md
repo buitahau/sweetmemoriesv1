@@ -43,6 +43,6 @@ Tracked as open questions in [dashboard-home-feature](../../decisions/dashboard-
 
 ## Run status
 
-2026-12-30, `pnpm build && pnpm start`, `pytest e2e/dashboard-home -q -rs`: 7 passed (5 offline seed-helper tests, 2.1, 2.2[forged]), 11 skipped as BLOCKED (seed variables missing). Seeded cases still need a personal Neon branch; Verification stays open. Unit tests, lint and build were re-run on Node v24 (see below). The seeded run is still not done: no personal Neon branch or `E2E_SEED_*` values exist in this environment, and the shared `DATABASE_URL` must not be used.
+2026-12-30, `pnpm build && pnpm start`, `pytest e2e/dashboard-home -q -rs`: 7 passed (5 offline seed-helper tests, 2.1, 2.2[forged]), 11 skipped as BLOCKED (no `E2E_SEED_*` values or personal Neon branch in this environment; the shared `DATABASE_URL` must not be used). Verification stays open until a human runs the seeded cases.
 
 2026-12-30 (Node v24.22.2): `pnpm test`, `pnpm lint`, `pnpm typecheck` and `pnpm build` pass.
