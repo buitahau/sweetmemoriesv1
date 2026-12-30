@@ -43,7 +43,8 @@ describe('/dashboard route wiring (real router, server fn mocked)', () => {
     expect(match?.loaderData).toEqual({ firstName: 'Sam' })
 
     const html = renderToString(<RouterProvider router={router} />)
-    expect(html).toContain('<h1>Hi, Sam</h1>')
+    expect(html).toMatch(/<h1[^>]*>Hi, Sam<\/h1>/)
+    expect(html).toContain('Sign out')
     expect(html).toContain('<meta name="robots" content="noindex"/>')
     expect(html).toContain('<title>Dashboard | SweetMemories</title>')
     expect(getDashboard).toHaveBeenCalledTimes(1)
@@ -53,7 +54,7 @@ describe('/dashboard route wiring (real router, server fn mocked)', () => {
     getDashboard.mockResolvedValue({ firstName: null })
     const router = await loadDashboardRoute()
     const html = renderToString(<RouterProvider router={router} />)
-    expect(html).toContain('<h1>Hi there</h1>')
+    expect(html).toMatch(/<h1[^>]*>Hi there<\/h1>/)
   })
 
   it('redirects to /sign-in without rendering dashboard content when there is no session', async () => {
