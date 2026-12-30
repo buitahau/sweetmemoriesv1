@@ -1,6 +1,6 @@
 # 04 E2E suite `e2e/dashboard-home`
 
-**Status:** todo
+**Status:** in-progress (seeded run against a Neon developer branch pending)
 **Side:** front-end
 **Size:** S
 **Dependencies:** [google-sign-in 10](../google-sign-in/10-e2e-google-sign-in.md), [03](03-sign-out.md)
@@ -9,8 +9,8 @@
 
 ## Checklist
 
-- [ ] Write one test per US-dashboard-home scenario using the google-sign-in 10 seeding helper (two Users for 1.3, two seeded sessions for 3.3)
-- [ ] Set `SIGN_OUT_DELIVERED = True` in `e2e/dashboard-home/test_dashboard_home.py` once tasks 02 and 03 land (it un-skips the Sign out check in 1.1 and scenarios 3.1 to 3.3)
+- [x] Write one test per US-dashboard-home scenario using the google-sign-in 10 seeding helper (two Users for 1.3, two seeded sessions for 3.3)
+- [x] Set `SIGN_OUT_DELIVERED = True` in `e2e/dashboard-home/test_dashboard_home.py` once tasks 02 and 03 land (it un-skips the Sign out check in 1.1 and scenarios 3.1 to 3.3)
 - [ ] Run the seeded cases for the first time against a personal Neon developer branch (see below); they have not been run yet
 
 ## Coverage
