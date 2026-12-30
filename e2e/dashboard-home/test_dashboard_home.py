@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 import pytest
 from playwright.sync_api import expect
 
-from helpers import SeedRefused, add_seeded_session, session_cookie_name, sign_cookie_value
+from helpers import add_seeded_session, session_cookie_name, sign_cookie_value
 
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:3000").rstrip("/")
 SHOTS = pathlib.Path(__file__).parent / "screenshots"
@@ -210,10 +210,7 @@ def test_US_dashboard_home_3_2_after_sign_out_dashboard_redirects(auth_configure
 def test_US_dashboard_home_3_3_sign_out_ends_only_current_session(pw, auth_configured, seed, browser_with):
     """US-dashboard-home-3.3 (edge, session: user): signed in on two browsers, signing out in one leaves the other signed in."""
     sam = seed(name="Sam Tester")
-    try:
-        second = add_seeded_session(sam, BASE)
-    except SeedRefused as e:
-        pytest.skip(f"BLOCKED: {e}")
+    second = add_seeded_session(sam, BASE)  # a refused seed must fail the test, not skip it
     first_page, _ = _open_dashboard(browser_with(sam), "3_3_browser_one")
     second_page, _ = _open_dashboard(browser_with(second), "3_3_browser_two")
     _sign_out(first_page)

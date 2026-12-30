@@ -15,22 +15,23 @@
 
 ## Coverage
 
-`e2e/dashboard-home/test_dashboard_home.py` was written during [task 01](01-protected-dashboard-route-and-loader.md): one test per scenario, plus one extra test.
+`e2e/dashboard-home/test_dashboard_home.py` was written during [task 01](01-protected-dashboard-route-and-loader.md): one test per scenario, plus two extra tests.
 
 | Scenario | Test | Run so far |
 | --- | --- | --- |
-| US-dashboard-home-1.1 | `test_US_dashboard_home_1_1_signed_in_user_sees_greeting` | no (needs seed DB; Sign out check needs 02/03) |
+| US-dashboard-home-1.1 | `test_US_dashboard_home_1_1_signed_in_user_sees_greeting` | no (needs seed DB) |
 | US-dashboard-home-1.2 | `test_US_dashboard_home_1_2_dashboard_is_no_store_and_noindex` | no (needs seed DB) |
 | US-dashboard-home-1.3 | `test_US_dashboard_home_1_3_no_data_about_another_user` | no (needs seed DB) |
 | US-dashboard-home-1.4 | `test_US_dashboard_home_1_4_no_name_falls_back_to_hi_there` | no (needs seed DB) |
 | US-dashboard-home-2.1 | `test_US_dashboard_home_2_1_anonymous_visitor_is_redirected` | yes, passes |
 | US-dashboard-home-2.2 | `test_US_dashboard_home_2_2_forged_or_expired_cookie_is_redirected[forged]` / `[expired]` | forged: yes, passes; expired: no (needs seed DB) |
-| US-dashboard-home-3.1 | `test_US_dashboard_home_3_1_sign_out_ends_session` | no (needs 02/03 and seed DB) |
-| US-dashboard-home-3.2 | `test_US_dashboard_home_3_2_after_sign_out_dashboard_redirects[back]` / `[open]` | no (needs 02/03 and seed DB) |
-| US-dashboard-home-3.3 | `test_US_dashboard_home_3_3_sign_out_ends_only_current_session` | no (needs 02/03 and seed DB) |
+| US-dashboard-home-3.1 | `test_US_dashboard_home_3_1_sign_out_ends_session` | no (needs seed DB) |
+| US-dashboard-home-3.2 | `test_US_dashboard_home_3_2_after_sign_out_dashboard_redirects[back]` / `[open]` | no (needs seed DB) |
+| US-dashboard-home-3.3 | `test_US_dashboard_home_3_3_sign_out_ends_only_current_session` | no (needs seed DB) |
 | Extra: task 01 Verification (security) | `test_T01_V1_loader_exposes_only_the_first_name` | no (needs seed DB) |
+| Extra: task 03 Verification (failure) | `test_T03_V1_sign_out_failure_shows_inline_error_and_stays` | no (needs seed DB) |
 
-That is 9 scenarios plus 1 extra test, which checks that no email, full name, User id or session token leaks into the HTML. Until this task runs them, the seeded cases above are **unverified**, including task 01's 200 page, `no-store`, robots `noindex`, the "Hi there" fallback and the no-leak checks.
+That is 9 scenarios plus 2 extra tests. T01_V1 checks that no email, full name, User id or session token leaks into the HTML; T03_V1 checks the inline error when sign-out fails. Until this task runs them, the seeded cases above are **unverified**, including task 01's 200 page, `no-store`, robots `noindex`, the "Hi there" fallback and the no-leak checks.
 
 ## Verification
 
