@@ -3,6 +3,7 @@ import {
   SIGN_OUT_ERROR_MESSAGE,
   createSignOutController,
   type SignOutView,
+  reloadIfRestored,
 } from './sign-out-state'
 
 function setup(signOut: () => Promise<{ error?: unknown } | void>) {
@@ -81,5 +82,19 @@ describe('createSignOutController', () => {
     expect(signOut).toHaveBeenCalledTimes(2)
     expect(navigate).toHaveBeenCalledExactlyOnceWith('/')
     expect(views.at(-1)?.message).toBeNull()
+  })
+})
+
+describe('reloadIfRestored', () => {
+  it('reloads when the page came from the back/forward cache', () => {
+    const reload = vi.fn()
+    reloadIfRestored({ persisted: true }, reload)
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('does nothing on a normal page load', () => {
+    const reload = vi.fn()
+    reloadIfRestored({ persisted: false }, reload)
+    expect(reload).not.toHaveBeenCalled()
   })
 })

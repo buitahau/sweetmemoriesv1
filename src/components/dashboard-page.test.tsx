@@ -18,6 +18,12 @@ describe('DashboardPage', () => {
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>Sign out<\/button>/)
   })
 
+  it('renders an enabled Sign out button and an empty status region on first render', () => {
+    const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
+    expect(html).not.toMatch(/<button[^>]*\sdisabled/)
+    expect(html).toMatch(/<div[^>]*role="status"[^>]*><\/div>/)
+  })
+
   it('uses the cream background and display font of the existing style', () => {
     const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
     expect(html).toContain('bg-cream')

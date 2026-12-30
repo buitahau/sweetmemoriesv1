@@ -1,6 +1,6 @@
 # 03 Sign out
 
-**Status:** done
+**Status:** in-progress (manual check pending; the dev test closes it)
 **Side:** front-end
 **Size:** S
 **Dependencies:** [02](02-minimal-dashboard-page.md), [google-sign-in 04](../google-sign-in/04-better-auth-server-and-api-route.md)

@@ -44,3 +44,14 @@ export function createSignOutController(
     navigate('/')
   }
 }
+
+/**
+ * A dashboard restored from the back/forward cache never re-runs the server
+ * guard, so reload it: the guard then redirects a signed-out User to /sign-in.
+ */
+export function reloadIfRestored(
+  event: { persisted: boolean },
+  reload: () => void,
+) {
+  if (event.persisted) reload()
+}
