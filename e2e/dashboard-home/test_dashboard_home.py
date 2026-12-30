@@ -65,7 +65,6 @@ def test_US_dashboard_home_1_1_signed_in_user_sees_greeting(auth_configured, see
     assert resp is not None and resp.status == 200
     assert urlparse(page.url).path == "/dashboard"
     expect(page.get_by_role("heading", level=1)).to_have_text("Hi, Sam")
-    # The Sign out button is delivered by task 02, so this check no longer waits for the flow (task 03).
     expect(page.get_by_role("button", name="Sign out")).to_be_visible()
 
 
@@ -215,7 +214,7 @@ def test_US_dashboard_home_3_3_sign_out_ends_only_current_session(pw, auth_confi
     assert _get_session(pw, sam["cookie_name"], sam["cookie_value"]) is None
 
 
-def test_T03_V1_sign_out_failure_shows_inline_error_and_stays(auth_configured, seed, browser_with):
+def test_T03_V1_sign_out_failure_shows_inline_error_and_stays(pw, auth_configured, seed, browser_with):
     """Task 03 (failure, session: user): when the sign-out request fails, a short inline error shows, the User
     stays on /dashboard and the session is not ended."""
     sam = seed(name="Sam Tester")
@@ -228,3 +227,4 @@ def test_T03_V1_sign_out_failure_shows_inline_error_and_stays(auth_configured, s
     assert urlparse(page.url).path == "/dashboard"
     expect(page.get_by_role("button", name="Sign out")).to_be_visible()
     assert [c for c in context.cookies() if c["name"] == sam["cookie_name"]] != []
+    assert _get_session(pw, sam["cookie_name"], sam["cookie_value"]) is not None
