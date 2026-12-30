@@ -2,8 +2,8 @@
 
 Written for task 01 (docs/tasks/dashboard-home/01-protected-dashboard-route-and-loader.md): the protected
 /dashboard route, its loader ({ firstName } only), Cache-Control no-store and robots noindex.
-The Sign out button arrives in tasks 02 and 03, so the parts of 1.1 and 3.1 to 3.3 that need it are skipped
-as BLOCKED until SIGN_OUT_DELIVERED is set to True (task 04 flips it and expects no skips).
+Task 03 (docs/tasks/dashboard-home/03-sign-out.md) adds the Sign out flow: scenarios 3.1 to 3.3 plus the
+task 03 failure-path check (T03_V1) run now that SIGN_OUT_DELIVERED is True.
 
 Signed-in scenarios seed Users and Sessions (helpers.seed_signed_in_session, ADR 0009) and skip as BLOCKED
 without E2E_SEED_DATABASE_URL, E2E_SEED_NEON_ENDPOINT and E2E_BETTER_AUTH_SECRET (see e2e/README.md).
@@ -27,8 +27,8 @@ SHOTS = pathlib.Path(__file__).parent / "screenshots"
 COOKIE_NAME = session_cookie_name(BASE)
 GREETING = re.compile(r"^Hi(,| there)")  # the dashboard h1: "Hi, <first name>" or "Hi there"
 
-# Flip to True once dashboard-home task 03 (sign-out flow) lands. The button itself (task 02) is checked in 1.1.
-SIGN_OUT_DELIVERED = False
+# Task 03 (sign-out flow) has landed; the 3.x scenarios run. Task 04 expects no skips beyond missing seed env.
+SIGN_OUT_DELIVERED = True
 SIGN_OUT_PENDING = "BLOCKED: the Sign out button and flow land in dashboard-home tasks 02 and 03"
 needs_sign_out = pytest.mark.skipif(not SIGN_OUT_DELIVERED, reason=SIGN_OUT_PENDING)
 
@@ -223,3 +223,19 @@ def test_US_dashboard_home_3_3_sign_out_ends_only_current_session(pw, auth_confi
     expect(second_page.get_by_role("heading", level=1)).to_have_text("Hi, Sam")
     assert _get_session(pw, second["cookie_name"], second["cookie_value"]) is not None
     assert _get_session(pw, sam["cookie_name"], sam["cookie_value"]) is None
+
+
+@needs_sign_out
+def test_T03_V1_sign_out_failure_shows_inline_error_and_stays(auth_configured, seed, browser_with):
+    """Task 03 (failure, session: user): when the sign-out request fails, a short inline error shows, the User
+    stays on /dashboard and the session is not ended."""
+    sam = seed(name="Sam Tester")
+    context = browser_with(sam)
+    page, _ = _open_dashboard(context, "T03_V1_before_failed_sign_out")
+    page.route("**/api/auth/sign-out", lambda route: route.abort())
+    page.get_by_role("button", name="Sign out").click()
+    expect(page.get_by_role("status")).to_have_text("We couldn't sign you out. Please try again.")
+    _shot(page, "T03_V1_failed_sign_out")
+    assert urlparse(page.url).path == "/dashboard"
+    expect(page.get_by_role("button", name="Sign out")).to_be_visible()
+    assert [c for c in context.cookies() if c["name"] == sam["cookie_name"]] != []
