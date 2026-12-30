@@ -39,12 +39,10 @@ That is 9 scenarios plus 2 extra tests. T01_V1 checks that no email, full name, 
 
 ## Spec gaps found (report only, no tests written for them)
 
-Per the e2e-from-user-stories skill (each story wants a happy, a failure and an edge path, plus security where it applies):
-
-- US-dashboard-home-1: no failure scenario (for example, what the User sees if the session lookup fails).
-- US-dashboard-home-2: no happy or edge scenario.
-- US-dashboard-home-3: the failure path (sign-out request fails) is only covered by the task 03 extra `T03_V1`, not stated in the spec.
+Tracked as open questions in [dashboard-home-feature](../../decisions/dashboard-home-feature.md) (Q-dh-failure, Q-dh-anon, Q-dh-signout-fail), linked from the feature spec. For the business-analyst to turn into scenarios; `T03_V1` maps to Q-dh-signout-fail once answered.
 
 ## Run status
 
-2026-12-30, `pnpm build && pnpm start`, `pytest e2e/dashboard-home -q -rs`: 7 passed (5 offline seed-helper tests, 2.1, 2.2[forged]), 11 skipped as BLOCKED (seed variables missing). Seeded cases still need a personal Neon branch; Verification stays open. Unit tests and lint ran on Node v22, not Node 24.
+2026-12-30, `pnpm build && pnpm start`, `pytest e2e/dashboard-home -q -rs`: 7 passed (5 offline seed-helper tests, 2.1, 2.2[forged]), 11 skipped as BLOCKED (seed variables missing). Seeded cases still need a personal Neon branch; Verification stays open. Unit tests, lint and build were re-run on Node v24 (see below). The seeded run is still not done: no personal Neon branch or `E2E_SEED_*` values exist in this environment, and the shared `DATABASE_URL` must not be used.
+
+2026-12-30 (Node v24.22.2): `pnpm test`, `pnpm lint`, `pnpm typecheck` and `pnpm build` pass.

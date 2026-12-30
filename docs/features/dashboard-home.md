@@ -7,7 +7,7 @@
 
 **Mockup:** none. No dashboard mockup exists; the Login mockup's link to `Dashboard.dc.html` has no file behind it (Q-dashboard).
 
-Tasks: [../tasks/dashboard-home/](../tasks/dashboard-home/) (01 to 04). Depends on [google-sign-in](google-sign-in.md) (session and auth server). Open questions: [../decisions/google-sign-in-feature.md](../decisions/google-sign-in-feature.md) (Q-dashboard, Q-signout).
+Tasks: [../tasks/dashboard-home/](../tasks/dashboard-home/) (01 to 04). Depends on [google-sign-in](google-sign-in.md) (session and auth server). Open questions: [../decisions/google-sign-in-feature.md](../decisions/google-sign-in-feature.md) (Q-dashboard, Q-signout), [../decisions/dashboard-home-feature.md](../decisions/dashboard-home-feature.md) (missing failure and edge scenarios).
 
 ## Goal
 
