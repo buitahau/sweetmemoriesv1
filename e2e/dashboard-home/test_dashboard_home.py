@@ -143,9 +143,6 @@ def test_US_dashboard_home_2_2_forged_or_expired_cookie_is_redirected(pw, auth_c
     """US-dashboard-home-2.2 (failure, session: public): a forged or expired session cookie is redirected to /sign-in."""
     if kind == "forged":
         cookie = {"cookie_name": COOKIE_NAME, "cookie_value": sign_cookie_value("forged-token", "not-the-server-secret")}
-    else:
-        cookie = seed(name="Sam Tester", lifetime_days=-1)
-    if kind == "forged":
         # Server-side check too: the forged cookie gets a no-store, noindex redirect with no dashboard markup.
         req = pw.request.new_context(extra_http_headers={"cookie": f"{cookie['cookie_name']}={cookie['cookie_value']}"})
         try:
@@ -157,6 +154,8 @@ def test_US_dashboard_home_2_2_forged_or_expired_cookie_is_redirected(pw, auth_c
             assert not GREETING.search(r.text())
         finally:
             req.dispose()
+    else:
+        cookie = seed(name="Sam Tester", lifetime_days=-1)
     page, _ = _open_dashboard(browser_with(cookie), f"2_2_{kind}_cookie_redirect")
     _assert_on_sign_in(page)
     expect(page.get_by_role("heading", name=GREETING)).to_have_count(0)

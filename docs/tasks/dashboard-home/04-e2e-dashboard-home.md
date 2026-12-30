@@ -45,4 +45,6 @@ Tracked as open questions in [dashboard-home-feature](../../decisions/dashboard-
 
 2026-12-30, `pnpm build && pnpm start`, `pytest e2e/dashboard-home -q -rs`: 7 passed (5 offline seed-helper tests, 2.1, 2.2[forged]), 11 skipped as BLOCKED (no `E2E_SEED_*` values or personal Neon branch in this environment; the shared `DATABASE_URL` must not be used). Verification stays open until a human runs the seeded cases.
 
-2026-12-30 (Node v24.22.2): `pnpm test`, `pnpm lint`, `pnpm typecheck` and `pnpm build` pass.
+2026-12-30 (Node v24.22.2): `pnpm test`, `pnpm lint`, `pnpm typecheck` and `pnpm build` pass. Re-run after review fixes on Node v22.23.5 (unit tests, lint, build only).
+
+Open: the 11 seeded cases need a human with a personal Neon branch (`E2E_SEED_*`). Code changes cannot clear the Verification item; the owner must run it or accept the gap here.
