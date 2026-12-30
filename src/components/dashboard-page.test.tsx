@@ -8,19 +8,36 @@ import { DashboardPage } from './dashboard-page'
 describe('DashboardPage', () => {
   it('greets the User by first name in the only h1', () => {
     const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
-    expect(html).toMatch(/<h1>Hi, Sam<\/h1>/)
+    expect(html).toMatch(/<h1[^>]*>Hi, Sam<\/h1>/)
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
+  })
+
+  it('renders one Sign out button', () => {
+    const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
+    expect(html.match(/<button[\s>]/g)).toHaveLength(1)
+    expect(html).toMatch(/<button[^>]*type="button"[^>]*>Sign out<\/button>/)
+  })
+
+  it('uses the cream background and display font of the existing style', () => {
+    const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
+    expect(html).toContain('bg-cream')
+    expect(html).toContain('font-display')
+  })
+
+  it('has a visible keyboard focus style on the button', () => {
+    const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
+    expect(html).toContain('focus-visible:outline-3')
   })
 
   it('falls back to "Hi there" when there is no first name', () => {
     const html = renderToStaticMarkup(<DashboardPage firstName={null} />)
-    expect(html).toMatch(/<h1>Hi there<\/h1>/)
+    expect(html).toMatch(/<h1[^>]*>Hi there<\/h1>/)
     expect(html).not.toContain('Hi, ')
   })
 
   it('falls back to "Hi there" for an empty first name', () => {
     const html = renderToStaticMarkup(<DashboardPage firstName="" />)
-    expect(html).toMatch(/<h1>Hi there<\/h1>/)
+    expect(html).toMatch(/<h1[^>]*>Hi there<\/h1>/)
   })
 
   it('escapes the first name instead of rendering it as markup', () => {
