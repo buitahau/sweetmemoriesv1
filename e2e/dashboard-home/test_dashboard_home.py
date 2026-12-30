@@ -3,7 +3,7 @@
 Written for task 01 (docs/tasks/dashboard-home/01-protected-dashboard-route-and-loader.md): the protected
 /dashboard route, its loader ({ firstName } only), Cache-Control no-store and robots noindex.
 Task 03 (docs/tasks/dashboard-home/03-sign-out.md) adds the Sign out flow: scenarios 3.1 to 3.3 plus the
-task 03 failure-path check (T03_V1) run now that SIGN_OUT_DELIVERED is True.
+task 03 failure-path check (T03_V1).
 
 Signed-in scenarios seed Users and Sessions (helpers.seed_signed_in_session, ADR 0009) and skip as BLOCKED
 without E2E_SEED_DATABASE_URL, E2E_SEED_NEON_ENDPOINT and E2E_BETTER_AUTH_SECRET (see e2e/README.md).
@@ -20,17 +20,12 @@ from urllib.parse import urlparse
 import pytest
 from playwright.sync_api import expect
 
-from helpers import SeedRefused, add_seeded_session, session_cookie_name, sign_cookie_value
+from helpers import add_seeded_session, session_cookie_name, sign_cookie_value
 
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:3000").rstrip("/")
 SHOTS = pathlib.Path(__file__).parent / "screenshots"
 COOKIE_NAME = session_cookie_name(BASE)
 GREETING = re.compile(r"^Hi(,| there)")  # the dashboard h1: "Hi, <first name>" or "Hi there"
-
-# Task 03 (sign-out flow) has landed; the 3.x scenarios run. Task 04 expects no skips beyond missing seed env.
-SIGN_OUT_DELIVERED = True
-SIGN_OUT_PENDING = "BLOCKED: the Sign out button and flow land in dashboard-home tasks 02 and 03"
-needs_sign_out = pytest.mark.skipif(not SIGN_OUT_DELIVERED, reason=SIGN_OUT_PENDING)
 
 
 def _shot(page, name):
@@ -70,7 +65,6 @@ def test_US_dashboard_home_1_1_signed_in_user_sees_greeting(auth_configured, see
     assert resp is not None and resp.status == 200
     assert urlparse(page.url).path == "/dashboard"
     expect(page.get_by_role("heading", level=1)).to_have_text("Hi, Sam")
-    # The Sign out button is delivered by task 02, so this check no longer waits for the flow (task 03).
     expect(page.get_by_role("button", name="Sign out")).to_be_visible()
 
 
@@ -149,9 +143,6 @@ def test_US_dashboard_home_2_2_forged_or_expired_cookie_is_redirected(pw, auth_c
     """US-dashboard-home-2.2 (failure, session: public): a forged or expired session cookie is redirected to /sign-in."""
     if kind == "forged":
         cookie = {"cookie_name": COOKIE_NAME, "cookie_value": sign_cookie_value("forged-token", "not-the-server-secret")}
-    else:
-        cookie = seed(name="Sam Tester", lifetime_days=-1)
-    if kind == "forged":
         # Server-side check too: the forged cookie gets a no-store, noindex redirect with no dashboard markup.
         req = pw.request.new_context(extra_http_headers={"cookie": f"{cookie['cookie_name']}={cookie['cookie_value']}"})
         try:
@@ -163,6 +154,8 @@ def test_US_dashboard_home_2_2_forged_or_expired_cookie_is_redirected(pw, auth_c
             assert not GREETING.search(r.text())
         finally:
             req.dispose()
+    else:
+        cookie = seed(name="Sam Tester", lifetime_days=-1)
     page, _ = _open_dashboard(browser_with(cookie), f"2_2_{kind}_cookie_redirect")
     _assert_on_sign_in(page)
     expect(page.get_by_role("heading", name=GREETING)).to_have_count(0)
@@ -176,7 +169,6 @@ def _sign_out(page):
     page.wait_for_url(f"{BASE}/", wait_until="networkidle")
 
 
-@needs_sign_out
 def test_US_dashboard_home_3_1_sign_out_ends_session(pw, auth_configured, seed, browser_with):
     """US-dashboard-home-3.1 (happy, session: user): clicking Sign out lands on /, removes the session cookie
     and ends the session on the server."""
@@ -191,7 +183,6 @@ def test_US_dashboard_home_3_1_sign_out_ends_session(pw, auth_configured, seed, 
     assert _get_session(pw, sam["cookie_name"], sam["cookie_value"]) is None
 
 
-@needs_sign_out
 @pytest.mark.parametrize("how", ["back", "open"])
 def test_US_dashboard_home_3_2_after_sign_out_dashboard_redirects(auth_configured, seed, browser_with, how):
     """US-dashboard-home-3.2 (security, session: user): after signing out, Back or opening /dashboard goes to /sign-in."""
@@ -206,14 +197,11 @@ def test_US_dashboard_home_3_2_after_sign_out_dashboard_redirects(auth_configure
     _assert_on_sign_in(page)
 
 
-@needs_sign_out
 def test_US_dashboard_home_3_3_sign_out_ends_only_current_session(pw, auth_configured, seed, browser_with):
     """US-dashboard-home-3.3 (edge, session: user): signed in on two browsers, signing out in one leaves the other signed in."""
     sam = seed(name="Sam Tester")
-    try:
-        second = add_seeded_session(sam, BASE)
-    except SeedRefused as e:
-        pytest.skip(f"BLOCKED: {e}")
+    # seed() already skipped if the env is missing, so a refusal here is a real failure: do not add a skip.
+    second = add_seeded_session(sam, BASE)
     first_page, _ = _open_dashboard(browser_with(sam), "3_3_browser_one")
     second_page, _ = _open_dashboard(browser_with(second), "3_3_browser_two")
     _sign_out(first_page)
@@ -225,8 +213,7 @@ def test_US_dashboard_home_3_3_sign_out_ends_only_current_session(pw, auth_confi
     assert _get_session(pw, sam["cookie_name"], sam["cookie_value"]) is None
 
 
-@needs_sign_out
-def test_T03_V1_sign_out_failure_shows_inline_error_and_stays(auth_configured, seed, browser_with):
+def test_T03_V1_sign_out_failure_shows_inline_error_and_stays(pw, auth_configured, seed, browser_with):
     """Task 03 (failure, session: user): when the sign-out request fails, a short inline error shows, the User
     stays on /dashboard and the session is not ended."""
     sam = seed(name="Sam Tester")
@@ -239,3 +226,4 @@ def test_T03_V1_sign_out_failure_shows_inline_error_and_stays(auth_configured, s
     assert urlparse(page.url).path == "/dashboard"
     expect(page.get_by_role("button", name="Sign out")).to_be_visible()
     assert [c for c in context.cookies() if c["name"] == sam["cookie_name"]] != []
+    assert _get_session(pw, sam["cookie_name"], sam["cookie_value"]) is not None
