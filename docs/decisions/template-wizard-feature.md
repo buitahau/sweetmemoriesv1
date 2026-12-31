@@ -1,0 +1,68 @@
+# Open questions: template-wizard
+
+Feature spec: ../features/template-wizard.md
+
+Topic: template-wizard
+
+### Q-tb-limits: Are the proposed limits acceptable?
+
+Options:
+- Name 80, description 500, classes 300 chars; 20 KB CSS, 20 KB script, 50 KB markup per field; 20 Blocks
+- Smaller (10 KB each, 10 Blocks)
+- Larger (50 KB each, 50 Blocks)
+
+Recommended answer: The proposed limits: generous for memory pages, and they keep pages light and reviewable.
+
+Answer:
+
+Status: open.
+
+### Q-tb-next-saves: Should Next and Back also save the current step? (On a new Template Next always creates it, and add, remove and reorder always save immediately.) US-template-wizard-2.5 depends on this answer.
+
+Options:
+- Yes, Next and Back save, and Save stays as an explicit button
+- No, only Save persists, with an unsaved-changes warning
+
+Recommended answer: Yes: no lost work when moving between many Block steps.
+
+Answer:
+
+Status: open.
+
+### Q-tb-submit: Should 'Submit for review' be in scope now, with approve and reject as a later feature (template-review-queue)?
+
+Options:
+- Yes: Submit sets In review, and the review queue is a follow-up feature
+- No: Save only for now
+- Include the full review queue now
+
+Recommended answer: Submit now, queue later: completes the authoring flow without growing scope, and nothing goes live without review.
+
+Answer:
+
+Status: open.
+
+### Q-tb-approved-edit: Can an approved Template be edited?
+
+Options:
+- No, read-only (new versions come later)
+- Yes, edits send it back to review
+- Yes, edits apply immediately
+
+Recommended answer: Read-only for now: applying edits immediately would bypass the review queue (rule 4).
+
+Answer:
+
+Status: open.
+
+### Q-tb-mockups: No mockups exist under docs/ui/ for the wizard, picker, error states or preview layout. Those front-end tasks are blocked on this answer. How should we proceed?
+
+Options:
+- Create mockups in docs/ui/template-wizard/, docs/ui/default-blocks/, docs/ui/template-code-checks/ and docs/ui/template-preview/ before those tasks
+- Accept shadcn defaults in the existing dashboard style (tasks proceed, Mockup: none)
+
+Recommended answer: Create mockups first for the wizard and preview layout (a two-pane editor plus preview is a layout decision). The list, picker and error states can use shadcn defaults.
+
+Answer:
+
+Status: open.
