@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+accepted
 
 Open questions: [../decisions/template-wizard-adr.md](../decisions/template-wizard-adr.md) (Q-tb-storage)
 

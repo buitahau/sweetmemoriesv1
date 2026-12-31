@@ -12,6 +12,6 @@ Options:
 
 Recommended answer: Save with errors: Admins do not lose work mid-edit, and the security gate is at Submit (re-checked on the server).
 
-Answer:
+Answer: Save with errors: Admins do not lose work mid-edit, and the security gate is at Submit (re-checked on the server). (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.

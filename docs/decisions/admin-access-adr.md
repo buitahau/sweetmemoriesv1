@@ -13,9 +13,9 @@ Options:
 
 Recommended answer: Admins only: matches the domain model and the review-queue rule, with no change to CLAUDE.md.
 
-Answer:
+Answer: Admins only: matches the domain model and the review-queue rule, with no change to CLAUDE.md. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-admin-id: How should Admins be identified?
 
@@ -26,9 +26,9 @@ Options:
 
 Recommended answer: role column: durable, easy to seed in e2e tests, and no extra auth endpoints.
 
-Answer:
+Answer: role column: durable, easy to seed in e2e tests, and no extra auth endpoints. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-route: Where do the Template pages live?
 
@@ -38,9 +38,9 @@ Options:
 
 Recommended answer: /admin/templates: ARCHITECTURE.md defines a separate Admin surface, and the review queue will fit there.
 
-Answer:
+Answer: /admin/templates: ARCHITECTURE.md defines a separate Admin surface, and the review queue will fit there. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-nonadmin: What should a signed-in non-admin see at /admin/templates?
 
@@ -51,6 +51,6 @@ Options:
 
 Recommended answer: 404: it does not reveal that the admin area exists.
 
-Answer:
+Answer: 404: it does not reveal that the admin area exists. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.

@@ -12,9 +12,9 @@ Options:
 
 Recommended answer: jsonb document with revision: atomic, conflict-safe saves without transactions on the Neon HTTP driver, and an easy snapshot for review.
 
-Answer:
+Answer: jsonb document with revision: atomic, conflict-safe saves without transactions on the Neon HTTP driver, and an easy snapshot for review. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-syntax: (ADR 0012) Which placeholder syntax should custom Block markup use?
 
@@ -25,6 +25,6 @@ Options:
 
 Recommended answer: Restricted logic-less placeholders: User text can never become a link or script, and one pure function runs on Workers and in the browser.
 
-Answer:
+Answer: Restricted logic-less placeholders: User text can never become a link or script, and one pure function runs on Workers and in the browser. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.

@@ -13,6 +13,6 @@ Options:
 
 Recommended answer: Sandboxed srcdoc iframe now: safe even for unchecked scripts. Move to the public origin later.
 
-Answer:
+Answer: Sandboxed srcdoc iframe now: safe even for unchecked scripts. Move to the public origin later. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.

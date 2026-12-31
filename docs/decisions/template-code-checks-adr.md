@@ -13,9 +13,9 @@ Options:
 
 Recommended answer: Parse and prefix with the allowlist: works in every browser, makes breakouts and sibling escapes impossible, and the preview matches production.
 
-Answer:
+Answer: Parse and prefix with the allowlist: works in every browser, makes breakouts and sibling escapes impossible, and the preview matches production. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-containment: (ADR 0013) Block sections get contain: paint, and contain, content-visibility, position: fixed and position on the Block root are rejected. This clips anything painted outside a Block (for example large shadows). Acceptable?
 
@@ -26,9 +26,9 @@ Options:
 
 Recommended answer: Contain every Block: it enforces rule 2 for layout as well as selectors, at a small design cost.
 
-Answer:
+Answer: Contain every Block: it enforces rule 2 for layout as well as selectors, at a small design cost. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-script-check: (ADR 0015) What does 'checked' mean for scripts? The recommended option also bans `this`, `style` (use classList instead), sibling and ancestor walking, link writes and click(), so some ordinary code must be rewritten.
 
@@ -40,9 +40,9 @@ Options:
 
 Recommended answer: Strict allowlists plus per-script hash CSP plus review: blocks cookie access, exfiltration, cross-Block reach and redirects without computed keys. The remaining risk (runtime-built keys) is stated and left to review.
 
-Answer:
+Answer: Strict allowlists plus per-script hash CSP plus review: blocks cookie access, exfiltration, cross-Block reach and redirects without computed keys. The remaining risk (runtime-built keys) is stated and left to review. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-libs: (ADR 0015) May scripts load external libraries (for example a slider library from a CDN)?
 
@@ -53,6 +53,6 @@ Options:
 
 Recommended answer: None in v1: keeps the CSP strict and avoids third-party requests (same spirit as ADR 0005).
 
-Answer:
+Answer: None in v1: keeps the CSP strict and avoids third-party requests (same spirit as ADR 0005). (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
