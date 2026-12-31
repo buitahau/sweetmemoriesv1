@@ -1,0 +1,19 @@
+# 04 Local-only Template seed helper
+
+**Status:** todo
+**Side:** backend
+**Size:** S
+**Dependencies:** 01, [template-wizard 01](../template-wizard/01-template-definition-validator.md), [admin-access 03](../admin-access/03-grant-procedure-and-e2e-admin-seeding.md)
+**Feature spec:** [template-list](../../features/template-list.md)
+**Mockup:** none
+
+## Checklist
+
+- [ ] Extend the ADR 0009 e2e seed helper with `seedTemplate({ name, status, blockCount, blockTypes?, scriptErrorOnBlock?, createdBy, updatedAt })`
+- [ ] Writes valid definitions (simple Text Blocks by default) and the matching `check_result`
+- [ ] Can create any status, including `in_review`, `approved` and `rejected`
+- [ ] Shares the existing refusal of non-local databases. It is never reachable from a production route
+
+## Verification
+
+- [ ] Unit tests: it refuses a non-local database URL; it creates one Template per status with the requested Block count; seeded definitions pass the validator; `updatedAt` ordering is honoured
