@@ -13,9 +13,9 @@ Options:
 
 Recommended answer: The proposed limits: generous for memory pages, and they keep pages light and reviewable.
 
-Answer:
+Answer: The proposed limits: generous for memory pages, and they keep pages light and reviewable. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-next-saves: Should Next and Back also save the current step? (On a new Template Next always creates it, and add, remove and reorder always save immediately.) US-template-wizard-2.5 depends on this answer.
 
@@ -25,9 +25,9 @@ Options:
 
 Recommended answer: Yes: no lost work when moving between many Block steps.
 
-Answer:
+Answer: Yes: no lost work when moving between many Block steps. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-submit: Should 'Submit for review' be in scope now, with approve and reject as a later feature (template-review-queue)?
 
@@ -38,9 +38,9 @@ Options:
 
 Recommended answer: Submit now, queue later: completes the authoring flow without growing scope, and nothing goes live without review.
 
-Answer:
+Answer: Submit now, queue later: completes the authoring flow without growing scope, and nothing goes live without review. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-approved-edit: Can an approved Template be edited?
 
@@ -51,9 +51,9 @@ Options:
 
 Recommended answer: Read-only for now: applying edits immediately would bypass the review queue (rule 4).
 
-Answer:
+Answer: Read-only for now: applying edits immediately would bypass the review queue (rule 4). (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-mockups: No mockups exist under docs/ui/ for the wizard, picker, error states or preview layout. Those front-end tasks are blocked on this answer. How should we proceed?
 
@@ -63,6 +63,6 @@ Options:
 
 Recommended answer: Create mockups first for the wizard and preview layout (a two-pane editor plus preview is a layout decision). The list, picker and error states can use shadcn defaults.
 
-Answer:
+Answer: Create mockups first for the wizard and preview layout (a two-pane editor plus preview is a layout decision). The list, picker and error states can use shadcn defaults. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.

@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+accepted
 
 Open questions: [../decisions/template-preview-adr.md](../decisions/template-preview-adr.md) (Q-tb-preview)
 

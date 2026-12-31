@@ -13,9 +13,9 @@ Options:
 
 Recommended answer: Starter preset: delivers Hero without changing the domain model.
 
-Answer:
+Answer: Starter preset: delivers Hero without changing the domain model. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.
 
 ### Q-tb-field-types: Which field types should custom Blocks support in v1?
 
@@ -26,6 +26,6 @@ Options:
 
 Recommended answer: Text, Long text and Photo: enough for Hero and simple sections, with no User-supplied URLs to validate yet.
 
-Answer:
+Answer: Text, Long text and Photo: enough for Hero and simple sections, with no User-supplied URLs to validate yet. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.

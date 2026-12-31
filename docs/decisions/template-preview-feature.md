@@ -12,6 +12,6 @@ Options:
 
 Recommended answer: No for now: not in the requirement, and easy to add later.
 
-Answer:
+Answer: No for now: not in the requirement, and easy to add later. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.

@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+accepted
 
 Open questions: [../decisions/template-code-checks-adr.md](../decisions/template-code-checks-adr.md) (Q-tb-scope, Q-tb-containment)
 

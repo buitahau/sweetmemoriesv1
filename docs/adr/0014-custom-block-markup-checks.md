@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+accepted
 
 Open questions: none of its own. See [../decisions/template-code-checks-adr.md](../decisions/template-code-checks-adr.md) and [../decisions/template-wizard-adr.md](../decisions/template-wizard-adr.md) (Q-tb-syntax).
 

@@ -13,6 +13,6 @@ Options:
 
 Recommended answer: Neither in v1: not in the requirement. Add later if needed.
 
-Answer:
+Answer: Neither in v1: not in the requirement. Add later if needed. (accepted as recommended, 2026-12-31)
 
-Status: open.
+Status: answered.

@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+accepted
 
 Open questions: [../decisions/admin-access-adr.md](../decisions/admin-access-adr.md)
 
