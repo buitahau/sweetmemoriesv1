@@ -6,18 +6,23 @@ import { getSession } from './session'
 /** Outcome of the admin check: no session, signed in without the admin role, or an Admin. */
 export type AdminAccess = 'anonymous' | 'forbidden' | 'admin'
 
+/** Reads the role fresh from the database (never from the session); true only for role admin. */
+export async function isAdminUser(userId: string): Promise<boolean> {
+  const rows = await getDb()
+    .select({ role: user.role })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1)
+  return rows[0]?.role === 'admin'
+}
+
 async function resolve(
   request: Request,
 ): Promise<{ access: AdminAccess; userId?: string }> {
   const session = await getSession(request)
   if (!session) return { access: 'anonymous' }
-  const rows = await getDb()
-    .select({ role: user.role })
-    .from(user)
-    .where(eq(user.id, session.user.id))
-    .limit(1)
   return {
-    access: rows[0]?.role === 'admin' ? 'admin' : 'forbidden',
+    access: (await isAdminUser(session.user.id)) ? 'admin' : 'forbidden',
     userId: session.user.id,
   }
 }

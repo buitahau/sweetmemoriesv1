@@ -15,6 +15,11 @@ vi.mock('./session', async (importOriginal) => {
   }
 })
 
+const isAdminUserMock = vi.fn()
+vi.mock('./admin', () => ({
+  isAdminUser: (id: string) => isAdminUserMock(id),
+}))
+
 import { firstNameFrom, loadDashboard, toDashboardData } from './dashboard'
 
 const fullSession = {
@@ -61,7 +66,7 @@ describe('firstNameFrom', () => {
 describe('toDashboardData', () => {
   it('returns only firstName (no email, image, ids or tokens)', () => {
     const data = toDashboardData(fullSession as never)
-    expect(data).toEqual({ firstName: 'Sam' })
+    expect(data).toEqual({ firstName: 'Sam', isAdmin: false })
     const json = JSON.stringify(data)
     for (const leak of [
       'sam@example.com',
@@ -76,7 +81,10 @@ describe('toDashboardData', () => {
 
   it('gives a null firstName when the profile has no name', () => {
     const session = { ...fullSession, user: { ...fullSession.user, name: '' } }
-    expect(toDashboardData(session as never)).toEqual({ firstName: null })
+    expect(toDashboardData(session as never)).toEqual({
+      firstName: null,
+      isAdmin: false,
+    })
   })
 })
 
@@ -85,13 +93,38 @@ describe('loadDashboard', () => {
   beforeEach(() => {
     getSessionMock.mockReset()
     setHeader.mockReset()
+    isAdminUserMock.mockReset()
+    isAdminUserMock.mockResolvedValue(false)
   })
 
-  it('returns only the allowed fields for a valid session', async () => {
+  it('returns exactly firstName and isAdmin for a valid session', async () => {
     getSessionMock.mockResolvedValue(fullSession)
     const req = new Request('http://localhost:3000/dashboard')
-    expect(await loadDashboard(req, setHeader)).toEqual({ firstName: 'Sam' })
+    const data = await loadDashboard(req, setHeader)
+    expect(data).toEqual({ firstName: 'Sam', isAdmin: false })
+    expect(Object.keys(data!).sort()).toEqual(['firstName', 'isAdmin'])
     expect(getSessionMock).toHaveBeenCalledWith(req)
+    expect(isAdminUserMock).toHaveBeenCalledWith('user-sam')
+  })
+
+  it('returns isAdmin true (a boolean, not the role) for an Admin', async () => {
+    getSessionMock.mockResolvedValue(fullSession)
+    isAdminUserMock.mockResolvedValue(true)
+    const data = await loadDashboard(
+      new Request('http://localhost:3000/dashboard'),
+      setHeader,
+    )
+    expect(data).toEqual({ firstName: 'Sam', isAdmin: true })
+    expect(JSON.stringify(data)).not.toContain('role')
+  })
+
+  it('does not look up the role without a session', async () => {
+    getSessionMock.mockResolvedValue(null)
+    await loadDashboard(
+      new Request('http://localhost:3000/dashboard'),
+      setHeader,
+    )
+    expect(isAdminUserMock).not.toHaveBeenCalled()
   })
 
   it('returns null with no session cookie', async () => {

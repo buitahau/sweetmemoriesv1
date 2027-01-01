@@ -3,8 +3,8 @@ import { DashboardPage } from '../components/dashboard-page'
 import { getDashboard } from '../server/auth/dashboard.fn'
 
 function DashboardRoute() {
-  const { firstName } = Route.useLoaderData()
-  return <DashboardPage firstName={firstName} />
+  const { firstName, isAdmin } = Route.useLoaderData()
+  return <DashboardPage firstName={firstName} isAdmin={isAdmin} />
 }
 
 export const Route = createFileRoute('/dashboard')({

@@ -123,14 +123,15 @@ def _session_cookie(base_url, token, secret):
 
 
 def _check_role(role):
-    if role not in ("user", "admin"):
+    if role is not None and role not in ("user", "admin"):
         raise ValueError(f"unknown role {role!r}")
 
 
 def seed_signed_in_session(base_url, email=None, name="Sam Tester", lifetime_days=7, role="user"):
     """Insert a User, Account and Session; return a dict with the cookie to set and the ids to clean up.
 
-    role is "user" (default) or "admin": the User is inserted with that role in the same statement (an admin-User option
+    role is "user" (default), "admin", or None (the role column is left out of the INSERT so the database DEFAULT applies
+    and the role is read back from the row): the User is inserted with that role in the same statement (an admin-User option
     for ADR 0010 / admin-access), so no second UPDATE is needed. Anything else raises ValueError before any I/O.
 
     Reads E2E_SEED_DATABASE_URL and E2E_BETTER_AUTH_SECRET (falls back to BETTER_AUTH_SECRET). The secret
@@ -145,10 +146,17 @@ def seed_signed_in_session(base_url, email=None, name="Sam Tester", lifetime_day
     user_id, account_id = (f"e2e-{kind}-{suffix}" for kind in ("user", "account"))
     now = _now()
     with psycopg.connect(database_url, autocommit=True) as conn, conn.transaction():
-        conn.execute(
-            'INSERT INTO "user" (id, name, email, email_verified, role, created_at, updated_at) VALUES (%s,%s,%s,true,%s,%s,%s)',
-            (user_id, name, email, role, now, now),
-        )
+        if role is None:
+            row = conn.execute(
+                'INSERT INTO "user" (id, name, email, email_verified, created_at, updated_at) VALUES (%s,%s,%s,true,%s,%s) RETURNING role',
+                (user_id, name, email, now, now),
+            ).fetchone()
+            role = row[0]
+        else:
+            conn.execute(
+                'INSERT INTO "user" (id, name, email, email_verified, role, created_at, updated_at) VALUES (%s,%s,%s,true,%s,%s,%s)',
+                (user_id, name, email, role, now, now),
+            )
         conn.execute(
             'INSERT INTO account (id, account_id, provider_id, user_id, created_at, updated_at) VALUES (%s,%s,%s,%s,%s,%s)',
             (account_id, f"e2e-google-{suffix}", "google", user_id, now, now),
