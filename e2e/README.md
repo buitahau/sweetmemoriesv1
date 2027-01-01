@@ -45,6 +45,8 @@ Run against `pnpm start` with the same `DATABASE_URL` and secret. The helper ref
 
 `e2e/dashboard-home` has one test per US-dashboard-home scenario (1.1 to 3.3) plus the task 01 check that the dashboard carries only the first name. Run it with `.venv-e2e/bin/pytest e2e/dashboard-home -rs` against `pnpm start`. Signed-in scenarios use the task 10 session seeding above and skip as BLOCKED without it. 3.3 adds a second Session through `helpers.add_seeded_session`. The Sign out button (task 02) is asserted in 1.1; the sign-out flow (task 03) is covered by 3.1 to 3.3 and `test_T03_V1` (a failed sign-out request shows the inline error and keeps the User on the page).
 
+Admin seeding (admin-access task 03): `helpers.seed_signed_in_session(base_url, role="admin")` (or the `seed(role="admin")` fixture) inserts the User with `role = 'admin'`; it keeps the same local-only guard. Unit checks: `e2e/admin-access/test_admin_access_seed_helper.py`. Grant and revoke for real Users: `docs/infra/admin-role.md`.
+
 `e2e/admin-access` has one test per US-admin-access scenario, added per task. Task 02: `test_admin_access.py` (2.1, 2.2, 2.4, 2.5; 2.3 and the US-1 scenarios come with later tasks). 2.1 is public; the others seed a User, set `user.role` with the `helpers.set_role` (same guard as session seeding) and skip as BLOCKED without the seed variables. Run with `.venv-e2e/bin/pytest e2e/admin-access -rs` against `pnpm start`.
 
 `e2e/homepage-seo` has one test per US-homepage-seo scenario (1.1 to 5.2), plus the task 01 and 02 checks. Every request is public (no cookies). Scenarios read the raw HTML (no JavaScript), except 3.6, which loads `/` in Chromium and compares the live head with the raw HTML.

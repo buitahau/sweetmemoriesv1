@@ -122,12 +122,21 @@ def _session_cookie(base_url, token, secret):
     }
 
 
-def seed_signed_in_session(base_url, email=None, name="Sam Tester", lifetime_days=7):
+def _check_role(role):
+    if role not in ("user", "admin"):
+        raise ValueError(f"unknown role {role!r}")
+
+
+def seed_signed_in_session(base_url, email=None, name="Sam Tester", lifetime_days=7, role="user"):
     """Insert a User, Account and Session; return a dict with the cookie to set and the ids to clean up.
+
+    role is "user" (default) or "admin": the User is inserted with that role in the same statement (an admin-User option
+    for ADR 0010 / admin-access), so no second UPDATE is needed. Anything else raises ValueError before any I/O.
 
     Reads E2E_SEED_DATABASE_URL and E2E_BETTER_AUTH_SECRET (falls back to BETTER_AUTH_SECRET). The secret
     must equal the one the server under test uses. Raises SeedRefused when not allowed or not configured.
     """
+    _check_role(role)
     database_url, secret = _seed_config(base_url)
     psycopg = _psycopg()
 
@@ -137,15 +146,15 @@ def seed_signed_in_session(base_url, email=None, name="Sam Tester", lifetime_day
     now = _now()
     with psycopg.connect(database_url, autocommit=True) as conn, conn.transaction():
         conn.execute(
-            'INSERT INTO "user" (id, name, email, email_verified, created_at, updated_at) VALUES (%s,%s,%s,true,%s,%s)',
-            (user_id, name, email, now, now),
+            'INSERT INTO "user" (id, name, email, email_verified, role, created_at, updated_at) VALUES (%s,%s,%s,true,%s,%s,%s)',
+            (user_id, name, email, role, now, now),
         )
         conn.execute(
             'INSERT INTO account (id, account_id, provider_id, user_id, created_at, updated_at) VALUES (%s,%s,%s,%s,%s,%s)',
             (account_id, f"e2e-google-{suffix}", "google", user_id, now, now),
         )
         token = _insert_session(conn, user_id, lifetime_days)
-    return {"user_id": user_id, "email": email, "name": name, **_session_cookie(base_url, token, secret)}
+    return {"user_id": user_id, "email": email, "name": name, "role": role, **_session_cookie(base_url, token, secret)}
 
 
 def add_seeded_session(seeded, base_url, lifetime_days=7):
@@ -175,8 +184,7 @@ def delete_seeded_user(user_id, base_url):
 
 def set_role(user_id, role, base_url):
     """Set user.role for a seeded User (same check_seed_allowed guard); fails loudly when no row matched."""
-    if role not in ("user", "admin"):
-        raise ValueError(f"unknown role {role!r}")
+    _check_role(role)
     database_url, _ = _seed_config(base_url)
     psycopg = _psycopg()
     with psycopg.connect(database_url, autocommit=True) as conn:
