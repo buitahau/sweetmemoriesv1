@@ -10,8 +10,8 @@
 ## Checklist
 
 - [ ] `e2e/admin-access/`: one test per scenario of US-admin-access-1 and US-admin-access-2. Scenario 2.3 calls only list and save (submit is in template-wizard 11)
-- [x] Scenario 2.2: seeds a Template and asserts its name is absent from the 404 page; 2.2 and 2.5 target `/admin/templates` and `/admin`
-- [x] Scenario 2.3, list half: non-admin GET to the list server function gets 403 and no Template data (written, not yet run: needs the built Worker and seed variables)
+- [ ] Scenario 2.2: seeds a Template and asserts its name is absent from the 404 page; 2.2 and 2.5 target `/admin/templates` and `/admin` (written, not yet run)
+- [ ] Scenario 2.3, list half: non-admin GET to the list server function gets 403 and no Template data (written, not yet run: needs the built Worker and seed variables)
 - [ ] Scenario 2.3, save half: waits on template-wizard 02
 
 ## Verification

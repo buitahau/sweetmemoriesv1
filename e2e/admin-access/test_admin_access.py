@@ -114,15 +114,17 @@ def test_admin_access_blockers_tripwire():
 
 
 _HEX_ID = re.compile(r"[`\"']([a-f0-9]{64})[`\"']")
-_ASSET = re.compile(r"[A-Za-z0-9_./-]+\.js")
+_ASSET = re.compile(r"(?:\.{0,2}/(?:assets/)?)?[A-Za-z0-9_.]+-[A-Za-z0-9_-]{6,}\.js")
+_MAX_CHUNKS = 40
 
 
 def _server_fn_ids(request_ctx):
-    """Server function ids found in the public client bundle (HTML script tags plus the JS they reference)."""
+    """(ids, is_dev_server, chunks_seen, cap_reached): server function ids in the public client bundle."""
     html = request_ctx.get(f"{BASE}/").text()
+    is_dev = "/@vite/client" in html or "/@id/" in html
     seen, ids = set(), set()
     queue = [urljoin(f"{BASE}/", m) for m in re.findall(r'(?:src|href)="([^"]+\.js)"', html)]
-    while queue and len(seen) < 40:
+    while queue and len(seen) < _MAX_CHUNKS:
         url = queue.pop(0)
         if url in seen or urlparse(url).netloc != urlparse(BASE).netloc:
             continue
@@ -133,7 +135,7 @@ def _server_fn_ids(request_ctx):
         body = r.text()
         ids.update(_HEX_ID.findall(body))
         queue.extend(urljoin(url, m) for m in _ASSET.findall(body))
-    return sorted(ids)
+    return sorted(ids), is_dev, len(seen), bool(queue)
 
 
 def test_US_admin_access_2_3_non_admin_list_server_function_is_forbidden(auth_configured, seed, browser_with):
@@ -147,12 +149,15 @@ def test_US_admin_access_2_3_non_admin_list_server_function_is_forbidden(auth_co
         pytest.skip(f"BLOCKED: {e}")
     try:
         ada_req, sam_req = browser_with(ada).request, browser_with(sam).request
-        ids = _server_fn_ids(sam_req)
-        if not ids:
-            pytest.skip("BLOCKED: no server function ids found in the client bundle (dev server ids are not hex)")
+        ids, is_dev, n_chunks, capped = _server_fn_ids(sam_req)
+        if not ids and is_dev:
+            pytest.skip("BLOCKED: Vite dev server detected; its server function ids are not hex (run against pnpm start)")
+        assert ids, (f"no server function ids found in {n_chunks} chunks of the built bundle: "
+                     "the id format or the crawl changed, so this security check cannot run")
         # Identify the list function: the one that returns the seeded Template name to an admin.
         list_ids = [i for i in ids if name in ada_req.get(f"{BASE}/_serverFn/{i}").text()]
-        assert list_ids, "the list Template server function was not found: the admin call never returned the seeded name"
+        assert list_ids, ("the list Template server function was not found: the admin call never returned the seeded name"
+                          + (f" (crawl cap of {_MAX_CHUNKS} chunks reached, some chunks were not read)" if capped else ""))
         for fn_id in list_ids:
             r = sam_req.get(f"{BASE}/_serverFn/{fn_id}")
             assert r.status == 403, f"non-admin got {r.status}, expected 403"
