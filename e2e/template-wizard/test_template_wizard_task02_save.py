@@ -6,8 +6,9 @@ Case list (ID, type, session, script). Every scenario has one test; UI scenarios
     6.1  failure   admin  stale revision gives conflict; stored Template keeps the other tab's change (server half)
     6.3  failure   admin  save on a Template submitted elsewhere gives not_editable (server half)
     6.4  happy     admin  two quick saves in a row, each with the revision the last returned, both succeed (server half)
-    Other scenarios (1.x, 2.x, 3.x, 4.x, 5.1-5.4, 5.6, 5.7, 6.2, and the UI half of 6.1, 6.3, 6.4) are BLOCKED stubs
-    at the bottom of this file, each naming the task it waits for. Suite task: template-wizard 11.
+    The UI halves of 6.1, 6.3, 6.4 and scenarios 2.1, 2.2, 2.4, 2.7-2.10, 4.6 are real tests in
+    test_template_wizard_task03_shell.py. Other scenarios still BLOCKED (see _BLOCKED at the bottom of this file) are
+    stubs, each naming the task it waits for. Suite task: template-wizard 11.
 
 The save function has no route that references it until template-wizard 04, so the built Worker leaves it out and the
 real tests skip as BLOCKED ("this skip ends by itself"). They need `pnpm build && pnpm start` and the seed variables
@@ -70,7 +71,7 @@ def test_US_template_wizard_5_5_save_on_in_review_template_is_rejected(save_env)
 
 
 def test_US_template_wizard_6_1_stale_revision_gives_conflict(save_env):
-    """US-template-wizard-6.1 (failure, session: admin), server half: tab A saves with a stale revision and gets conflict; the stored Template keeps tab B's change. The UI message is BLOCKED on template-wizard 04."""
+    """Server-function check; the UI check of this scenario is in test_template_wizard_task03_shell.py. US-template-wizard-6.1 (failure, session: admin), server half: tab A saves with a stale revision and gets conflict; the stored Template keeps tab B's change."""
     req, fn_id, ada = save_env
     tid = _seed(ada, "Garden Party", block_count=2)
     three_blocks, _ = build_seed_content(3, ["text", "text", "gallery"])  # the 2 seeded Blocks plus a Gallery Block
@@ -84,7 +85,7 @@ def test_US_template_wizard_6_1_stale_revision_gives_conflict(save_env):
 
 
 def test_US_template_wizard_6_3_save_after_submit_elsewhere_gives_not_editable(save_env):
-    """US-template-wizard-6.3 (failure, session: admin), server half: a save on a Template that another tab submitted gets not_editable. The UI message is BLOCKED on template-wizard 04."""
+    """Server-function check; the UI check of this scenario is in test_template_wizard_task03_shell.py. US-template-wizard-6.3 (failure, session: admin), server half: a save on a Template that another tab submitted gets not_editable."""
     req, fn_id, ada = save_env
     tid = _seed(ada, "Garden Party", status="in_review")
     res = _save(req, fn_id, "Tab A Name", id=tid, expectedRevision=0)
@@ -93,7 +94,7 @@ def test_US_template_wizard_6_3_save_after_submit_elsewhere_gives_not_editable(s
 
 
 def test_US_template_wizard_6_4_two_quick_saves_both_succeed(save_env):
-    """US-template-wizard-6.4 (happy, session: admin), server half: two saves in a row, each with the revision the previous one returned, both succeed and no conflict appears. The single-tab UI behavior is BLOCKED on template-wizard 04."""
+    """Server-function check; the UI check of this scenario is in test_template_wizard_task03_shell.py. US-template-wizard-6.4 (happy, session: admin), server half: two saves in a row, each with the revision the previous one returned, both succeed and no conflict appears."""
     req, fn_id, ada = save_env
     tid = _seed(ada, "Garden Party")
     first = _save(req, fn_id, "First Save", id=tid, expectedRevision=0)
@@ -107,17 +108,15 @@ def test_US_template_wizard_6_4_two_quick_saves_both_succeed(save_env):
 _BLOCKED = {
     "1_1": "template-wizard 04 (Details page)", "1_2": "template-wizard 04", "1_3": "template-wizard 04",
     "1_4": "template-wizard 04", "1_5": "template-wizard 04",
-    "2_1": "template-wizard 03 (wizard shell)", "2_2": "template-wizard 03", "2_3": "template-wizard 03",
-    "2_4": "template-wizard 10 (Submit for review button)", "2_5": "template-wizard 05 (Wrapper page)",
-    "2_6": "template-wizard 03", "2_7": "template-wizard 03", "2_8": "template-wizard 03", "2_9": "template-wizard 03",
-    "2_10": "template-wizard 03", "2_11": "template-wizard 07 (reorder Blocks)",
+    "2_3": "template-wizard 05 (Wrapper field to type into)",
+    "2_5": "template-wizard 05 (Wrapper page)",
+    "2_6": "template-wizard 04 (an editable field to make unsaved changes; task 04 e2e must replace this stub with a real test of the guard)", "2_11": "template-wizard 07 (reorder Blocks)",
     "3_1": "template-wizard 05", "3_2": "template-wizard 05", "3_3": "template-wizard 05", "3_4": "template-wizard 05",
     "4_1": "template-wizard 07", "4_2": "template-wizard 07", "4_3": "template-wizard 07",
-    "4_4": "template-wizard 06 (Block step)", "4_5": "template-wizard 07", "4_6": "template-wizard 07",
+    "4_4": "template-wizard 06 (Block step)", "4_5": "template-wizard 07",
     "5_1": "template-wizard 09 and 10 (submit function and button)", "5_2": "template-wizard 09 and 10",
     "5_3": "template-wizard 10", "5_4": "template-wizard 10", "5_6": "template-wizard 10",
     "5_7": "template-wizard 09 (submit server function does not exist yet)",
-    "6_2": "template-wizard 04 (reload in the UI)",
 }
 
 

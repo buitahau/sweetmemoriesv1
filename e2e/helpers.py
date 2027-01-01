@@ -294,6 +294,31 @@ def template_row(base_url, template_id):
                             (template_id,)).fetchone()
 
 
+def modify_template(base_url, template_id, status=None, add_block_named=None, rename_blocks=None):
+    """Change a seeded Template the way another tab would: bump its revision and optionally set its status,
+    append a Block or rename Blocks (list of names in order). Returns the new revision."""
+    import json
+
+    database_url, _ = _seed_config(base_url)
+    with _psycopg().connect(database_url, autocommit=True) as conn:
+        definition = conn.execute("SELECT definition FROM template WHERE id = %s", (template_id,)).fetchone()[0]
+        blocks = definition["blocks"]
+        for block, name in zip(blocks, rename_blocks or []):
+            block["name"] = name
+        if add_block_named:
+            n = len(blocks)
+            # The new Block copies the first Block's fields (compiledCss and others) except id, position, name and
+            # type; later tasks that check Gallery-specific fields must set them explicitly.
+            next_id = max((int(b["id"][-12:], 16) for b in blocks), default=0) + 1
+            blocks.append({**blocks[0], "id": f"00000000-0000-4000-8000-{next_id:012x}", "position": n,
+                           "name": add_block_named, "type": "gallery"} if blocks else
+                          {"id": "00000000-0000-4000-8000-000000000001", "position": 0, "type": "gallery",
+                           "name": add_block_named, "classes": "", "css": "", "compiledCss": "", "script": ""})
+        return conn.execute(
+            "UPDATE template SET definition = %s::jsonb, revision = revision + 1, status = COALESCE(%s, status) "
+            "WHERE id = %s RETURNING revision", (json.dumps(definition), status, template_id)).fetchone()[0]
+
+
 def delete_seeded_templates(base_url, created_by_ids):
     """Remove Templates created by the given seeded e2e Users (only ids starting with e2e-user-)."""
     database_url, _ = _seed_config(base_url)
