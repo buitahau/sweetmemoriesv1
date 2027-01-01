@@ -286,6 +286,14 @@ def count_templates(base_url):
         return conn.execute("SELECT count(*) FROM template").fetchone()[0]
 
 
+def template_row(base_url, template_id):
+    """(name, revision, status, definition) of one Template, or None."""
+    database_url, _ = _seed_config(base_url)
+    with _psycopg().connect(database_url, autocommit=True) as conn:
+        return conn.execute("SELECT name, revision, status, definition FROM template WHERE id = %s",
+                            (template_id,)).fetchone()
+
+
 def delete_seeded_templates(base_url, created_by_ids):
     """Remove Templates created by the given seeded e2e Users (only ids starting with e2e-user-)."""
     database_url, _ = _seed_config(base_url)

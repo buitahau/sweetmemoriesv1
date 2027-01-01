@@ -12,6 +12,8 @@
 - [ ] `e2e/template-wizard/` covering US-template-wizard-1 to US-template-wizard-6
 - [ ] Two browser pages for the 6.x scenarios
 - [ ] 5.7 is a direct non-admin call
+- [ ] Replace the BLOCKED stubs in `e2e/template-wizard/test_template_wizard_task02_save.py` with real UI tests, and add the UI half of 6.1, 6.3 and 6.4; 5.5 and the server halves already exist
+- [ ] Run the admin-access 2.3 save test and the task 02 tests for real once 04 references `saveTemplateDraftFn`, and see 2.3 fail with the `requireAdmin` guard temporarily broken (tracked in admin-access 05)
 - [ ] The scenarios marked "tied to Q-tb-*" follow the recorded answer
 
 ## Verification
