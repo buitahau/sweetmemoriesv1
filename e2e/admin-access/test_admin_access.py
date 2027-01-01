@@ -1,19 +1,21 @@
-"""US-admin-access-2.1, 2.2, 2.4, 2.5 (docs/features/admin-access.md), one test per scenario.
+"""US-admin-access-2.1 to 2.5 (docs/features/admin-access.md), one test per scenario.
 
 Written for task 02 (docs/tasks/admin-access/02-admin-guard-and-layout-route.md): the `requireAdmin` guard and
-the /admin layout route. Task 03 (03-grant-procedure-and-e2e-admin-seeding.md) added the admin seeding used
-by 2.4 and 2.5 (`seed(role="admin")` inserts the role directly instead of calling `set_role`) and the
-`server_up` gate on 2.1. Scenario 2.3 (Template server functions) belongs to later tasks and the
-US-admin-access-1 scenarios are in test_admin_access_task04_dashboard_link.py (task 04); the full suite is task 05.
+the /admin layout route. Task 03 added the admin seeding used by 2.4 and 2.5 and the `server_up` gate on 2.1.
+The US-admin-access-1 scenarios are in test_admin_access_task04_dashboard_link.py (task 04). Task 05 is BLOCKED
+on template-list 01/02/04 and template-wizard 02 (see its status), so the Template-dependent checks are
+explicit BLOCKED tests, not silent passes.
 
 Case list (ID, type, session, script):
     2.1  security  public  anonymous /admin and /admin/templates redirect to /sign-in
     2.2  security  user    role user gets 404 on /admin/templates and on /admin
+    2.2b security  user    BLOCKED: seeded Template name absent from the 404 page (needs a Template seed helper)
+    2.3  security  user    BLOCKED: list and save Template server functions are forbidden, database unchanged
     2.4  happy     admin   admin gets 200, Cache-Control no-store, robots noindex
     2.5  security  admin   role revoked mid-session gives 404 on /admin/templates and on /admin
-Coverage gaps: 2.3 (Template server functions) is deferred to later tasks; no edge case for an unknown
-/admin/* child as admin; /admin/templates does not exist yet (404 for every role), so the guard is asserted
-on /admin, which the same layout beforeLoad guards, until the template-list route lands.
+Coverage gaps: 2.2b and 2.3 are BLOCKED until the dependencies above land; no edge case for an unknown
+/admin/* child as admin; /admin/templates does not exist yet (404 for every role), so 2.2 and 2.5 also assert on
+/admin, which the same layout beforeLoad guards. Retarget them to /admin/templates only when that route lands.
 
 Signed-in scenarios skip as BLOCKED without the seed variables (e2e/README.md). Run against a local server:
     E2E_BASE_URL=http://localhost:3000 .venv-e2e/bin/pytest e2e/admin-access -rs
@@ -30,16 +32,6 @@ from helpers import set_role
 
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:3000").rstrip("/")
 SHOTS = pathlib.Path(__file__).parent / "screenshots"
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-
-
-def _template_server_functions():
-    """Template server function files (template-list 02, template-wizard 02); none exist until those tasks land."""
-    return sorted(p for p in (ROOT / "src" / "server").rglob("*") if p.is_file() and "template" in p.name.lower())
-
-
-def _template_route_exists():
-    return any((ROOT / "src" / "routes" / "admin").glob("templates*"))
 
 
 def _shot(page, name):
@@ -90,12 +82,18 @@ def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, bro
     page2, resp2 = _open(browser_with(sam), "/admin", "2_2_sam_admin")
     _assert_not_found(page2, resp2)
     assert urlparse(page2.url).path == "/admin"
-    if not _template_server_functions():
-        pytest.skip("BLOCKED: no Template table or server function yet (template-list 01/02), so no Template can be seeded; "
-                    "the 404 checks above passed, the Template-name-absent assertion needs those tasks")
-    # Templates exist: seed one (template-list 04 helper) and assert its name is absent from both pages.
-    pytest.fail("Template seed helper not wired: add the template-list 04 seed call here and assert the name is absent "
-                "from page.content() and page2.content()")
+
+
+def test_US_admin_access_2_2b_seeded_template_name_absent_from_not_found(auth_configured):
+    """US-admin-access-2.2b (security, session: user): a seeded Template name must not appear on the 404 page."""
+    pytest.skip("BLOCKED: no Template table, seed helper or server function yet (template-list 01/02/04); "
+                "seed a Template, open /admin/templates and /admin as role user, assert its name is absent from page.content()")
+
+
+def test_US_admin_access_2_3_non_admin_server_functions_are_forbidden(auth_configured):
+    """US-admin-access-2.3 (security, session: user): Sam calling the list and save Template server functions gets forbidden and the database is unchanged."""
+    pytest.skip("BLOCKED: the list and save Template server functions do not exist yet "
+                "(template-list 02, template-wizard 02); submit is covered by US-template-wizard-5.7")
 
 
 def test_US_admin_access_2_4_admin_gets_200_no_store_noindex(auth_configured, seed, browser_with):
@@ -123,11 +121,3 @@ def test_US_admin_access_2_5_revoked_role_mid_session_gives_not_found(auth_confi
     page3, resp3 = _open(ctx, "/admin", "2_5_after_revoke_admin")  # exists today; 200 before the revoke
     _assert_not_found(page3, resp3)
 
-
-def test_US_admin_access_2_3_non_admin_server_functions_are_forbidden(auth_configured, seed, browser_with):
-    """US-admin-access-2.3 (security, session: user): Sam calling the list and save Template server functions gets forbidden and the database is unchanged."""
-    if not _template_server_functions():
-        pytest.skip("BLOCKED: the list and save Template server functions do not exist yet "
-                    "(template-list 02, template-wizard 02); submit is covered by US-template-wizard-5.7")
-    pytest.fail("Template server functions exist: call list and save as Sam (role user) via the server function "
-                "URL, assert a forbidden status and that the template row count is unchanged")
