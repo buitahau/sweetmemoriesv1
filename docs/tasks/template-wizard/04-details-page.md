@@ -9,10 +9,10 @@
 
 ## Checklist
 
-- [ ] Name (required, at most 80) and description (at most 500) with counters
-- [ ] The first save replaces `new` with the id in the URL
+- [x] Name (required, at most 80) and description (at most 500) with counters
+- [x] The first save replaces `new` with the id in the URL
 
 ## Verification
 
-- [ ] Vitest: required and length errors at the boundaries, the URL change after save (mocked)
+- [x] Vitest: required and length errors at the boundaries, the URL change after save (mocked)
 - [ ] Manual: create "Garden Party" and see it listed

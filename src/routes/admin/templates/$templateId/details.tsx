@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { TemplateDetailsStep } from '../../../../components/template-details-step'
 
 export const Route = createFileRoute('/admin/templates/$templateId/details')({
-  component: () => <h1 className="font-display text-2xl font-bold">Details</h1>,
+  component: TemplateDetailsStep,
 })

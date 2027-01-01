@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { TemplateDetailsStep } from '../../../../components/template-details-step'
 import { TemplateWizard } from '../../../../components/template-wizard'
 
 function NewDetails() {
   return (
     <TemplateWizard template={null} current={{ kind: 'details' }}>
-      <h1 className="font-display text-2xl font-bold">Details</h1>
+      <TemplateDetailsStep />
     </TemplateWizard>
   )
 }
