@@ -127,18 +127,16 @@ describe('deploy-dev workflow', () => {
 
   it('migrates the dev database with the owner role before deploying', () => {
     const ids = job.steps.map((s) => s.id)
-    const req = job.steps.findIndex(
-      (s) => s.name === 'Require DATABASE_MIGRATE_URL',
-    )
+    const req = job.steps.findIndex((s) => s.name === 'Require DATABASE_MIGRATE_URL')
     const mig = job.steps.findIndex((s) => s.name === 'Migrate dev database')
     expect(req).toBeGreaterThan(-1)
     expect(mig).toBeGreaterThan(req)
     expect(mig).toBeLessThan(ids.indexOf('deploy'))
     expect(job.steps[req].run).toContain('test -n "$DATABASE_MIGRATE_URL"')
     expect(job.steps[mig].run).toBe('pnpm db:migrate')
-    expect(
-      (job.steps[mig].env as Record<string, string>).DATABASE_MIGRATE_URL,
-    ).toBe('${{ secrets.DATABASE_MIGRATE_URL }}')
+    expect((job.steps[mig].env as Record<string, string>).DATABASE_MIGRATE_URL).toBe(
+      '${{ secrets.DATABASE_MIGRATE_URL }}',
+    )
     // The owner connection string must never reach the Worker.
     const deploy = job.steps.find((s) => s.id === 'deploy') as Step
     expect(String(deploy.with?.secrets)).not.toContain('DATABASE_MIGRATE_URL')
@@ -164,17 +162,14 @@ describe('deploy-dev workflow', () => {
     })
 
     it('falls back to DATABASE_URL', async () => {
-      const cfg = await load({
-        DATABASE_MIGRATE_URL: '',
-        DATABASE_URL: 'postgres://app/db',
-      })
+      const cfg = await load({ DATABASE_MIGRATE_URL: '', DATABASE_URL: 'postgres://app/db' })
       expect(cfg.dbCredentials.url).toBe('postgres://app/db')
     })
 
     it('names both variables when neither is set', async () => {
-      await expect(
-        load({ DATABASE_MIGRATE_URL: '', DATABASE_URL: '' }),
-      ).rejects.toThrow(/DATABASE_MIGRATE_URL.*DATABASE_URL/)
+      await expect(load({ DATABASE_MIGRATE_URL: '', DATABASE_URL: '' })).rejects.toThrow(
+        /DATABASE_MIGRATE_URL.*DATABASE_URL/,
+      )
     })
   })
 

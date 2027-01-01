@@ -130,11 +130,7 @@ export async function checkSignIn(
     // handled below
   }
   if (host !== 'accounts.google.com') {
-    return {
-      ok: false,
-      ...base,
-      reason: 'sign-in did not return a Google authorization URL',
-    }
+    return { ok: false, ...base, reason: 'sign-in did not return a Google authorization URL' }
   }
   return { ok: true, ...base, reason: 'sign-in ok' }
 }
