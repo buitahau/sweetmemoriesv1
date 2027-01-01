@@ -1,6 +1,6 @@
 # 01 Protected `/dashboard` route and loader
 
-**Status:** done
+**Status:** in-progress (scenario 1.5 test pending)
 **Side:** backend
 **Size:** S
 **Dependencies:** [google-sign-in 04](../google-sign-in/04-better-auth-server-and-api-route.md)
@@ -16,6 +16,7 @@
 ## Verification
 
 - [x] Vitest: no session or a forged session redirects to `/sign-in`; a valid session returns only the allowed fields (no email, no tokens)
+- [ ] Vitest: a `getSession` that throws redirects to `/sign-in` with no dashboard data (US-dashboard-home-1.5)
 - [x] Vitest: first name from "Sam Tester" is "Sam"; an empty name gives null
 - [x] Manual: `curl -i /dashboard` without a cookie returns a redirect whose body has no dashboard markup
 - [x] Signed-in check on a local server with a seeded session (`e2e/dashboard-home`, US-dashboard-home-1.1 to 1.4 and `T01_V1`): 200, h1 "Hi, Sam", `no-store` and `noindex` on the 200, first name only
