@@ -38,6 +38,8 @@ def auth_configured(pw):
     req = pw.request.new_context()
     try:
         status = req.get(f"{BASE}/api/auth/get-session").status
+    except Exception as e:  # connection refused, DNS failure, timeout
+        pytest.skip(f"BLOCKED: no server at E2E_BASE_URL ({BASE}): {str(e).splitlines()[0]}")
     finally:
         req.dispose()
     if status != 200:
