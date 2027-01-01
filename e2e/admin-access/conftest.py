@@ -1,7 +1,7 @@
 """Shared fixtures for the admin-access e2e suite (docs/features/admin-access.md).
 
 Signed-in scenarios seed a User and Session with helpers.seed_signed_in_session (ADR 0009) and skip as
-BLOCKED without the seeding env vars (see e2e/README.md, "Session seeding"). The role is set with a direct
+BLOCKED without the seeding env vars (see e2e/README.md, "Session seeding"). The role is set with helpers.set_role, a direct
 UPDATE guarded by the same helpers._seed_config check, so it only ever touches a local or allow-listed
 developer database. Never run against production.
 """
@@ -9,7 +9,7 @@ import os
 
 import pytest
 
-from helpers import SeedRefused, _psycopg, _seed_config, delete_seeded_user, seed_signed_in_session
+from helpers import SeedRefused, delete_seeded_user, seed_signed_in_session, set_role
 
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:3000").rstrip("/")
 
@@ -33,14 +33,6 @@ def auth_configured(pw):
         pytest.skip(f"BLOCKED: server has no auth config (/api/auth/get-session answered {status})")
 
 
-def set_role(user_id, role):
-    """Set user.role for a seeded User (same guard as seeding)."""
-    assert role in ("user", "admin")
-    database_url, _ = _seed_config(BASE)
-    with _psycopg().connect(database_url, autocommit=True) as conn:
-        conn.execute('UPDATE "user" SET role = %s WHERE id = %s AND id LIKE \'e2e-user-%%\'', (role, user_id))
-
-
 @pytest.fixture
 def seed():
     """Factory: seed(name=..., role="user"|"admin") with cleanup; BLOCKED when seeding is unavailable."""
@@ -51,7 +43,7 @@ def seed():
             s = seed_signed_in_session(BASE, **kwargs)
             created.append(s["user_id"])
             if role != "user":
-                set_role(s["user_id"], role)
+                set_role(s["user_id"], role, BASE)
         except SeedRefused as e:
             pytest.skip(
                 f"BLOCKED: {e}. Signed-in scenarios need a local server and the seed variables "

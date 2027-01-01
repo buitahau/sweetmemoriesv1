@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 
 from playwright.sync_api import expect
 
-from conftest import set_role
+from helpers import set_role
 
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:3000").rstrip("/")
 SHOTS = pathlib.Path(__file__).parent / "screenshots"
@@ -50,7 +50,8 @@ def test_US_admin_access_2_1_anonymous_is_redirected_to_sign_in(pw, browser_with
     req = pw.request.new_context()
     try:
         r = req.get(f"{BASE}/admin", max_redirects=0)
-        assert r.status in (301, 302, 303, 307, 308) or "Continue with Google" in r.text()
+        assert r.status in (301, 302, 303, 307, 308)
+        assert urlparse(r.headers.get("location", "")).path == "/sign-in"
         assert ">Admin<" not in r.text()
     finally:
         req.dispose()
@@ -62,6 +63,7 @@ def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, bro
     page, resp = _open(browser_with(sam), "/admin/templates", "2_2_sam_admin_templates")
     _assert_not_found(page, resp)
     assert urlparse(page.url).path == "/admin/templates"
+    # TODO(template-list task 02): once Templates exist, seed one and assert its name is absent from page.content().
 
 
 def test_US_admin_access_2_4_admin_gets_200_no_store_noindex(auth_configured, seed, browser_with):
@@ -83,6 +85,6 @@ def test_US_admin_access_2_5_revoked_role_mid_session_gives_not_found(auth_confi
     ctx = browser_with(ada)
     page, resp = _open(ctx, "/admin", "2_5_before_revoke")
     assert resp is not None and resp.status == 200
-    set_role(ada["user_id"], "user")
+    set_role(ada["user_id"], "user", BASE)
     page2, resp2 = _open(ctx, "/admin/templates", "2_5_after_revoke")
     _assert_not_found(page2, resp2)
