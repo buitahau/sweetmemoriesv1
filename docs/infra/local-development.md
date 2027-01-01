@@ -13,11 +13,13 @@ No database, S3 or Google credentials are needed yet; the skeleton has none of t
 
 ## Local database (for the first DB feature)
 
-Nothing reads `DATABASE_URL` yet. When DB code arrives, point your `.env` `DATABASE_URL` (see `.env.example`) at your own Neon branch or a local Postgres. Never use the dev Worker's database locally: dev uses the shared Neon branch `dev` (see [dev-environment.md](dev-environment.md)).
+`getDb`, Better Auth and the `/admin` guard read `DATABASE_URL`. Point your `.env` `DATABASE_URL` (see `.env.example`) at your own Neon branch or a local Postgres. Never use the dev Worker's database locally: dev uses the shared Neon branch `dev` (see [dev-environment.md](dev-environment.md)).
 
 ### Local Postgres with Docker (no Neon branch)
 
-The app talks Neon's SQL-over-HTTP protocol, so plain Postgres needs a local Neon HTTP proxy. `scripts/local-db.sh up` starts Postgres (`localhost:5432`) and the proxy (`localhost:4444`) in Docker, applies `drizzle/*.sql` and prints the `DATABASE_URL`. `getDb` sends `localhost` and `127.0.0.1` URLs to the proxy (`neonFetchEndpoint` in `src/server/db/index.ts`); every other host keeps the Neon default. `scripts/local-db.sh down` removes both containers (data is lost). `drizzle-kit migrate` does not work against this database, which is why the script applies the SQL itself.
+The app talks Neon's SQL-over-HTTP protocol, so plain Postgres needs a local Neon HTTP proxy. `scripts/local-db.sh up` starts Postgres (`localhost:5432`) and the proxy (`localhost:4444`) in Docker, applies `drizzle/*.sql` and prints the `DATABASE_URL`. `getDb` sends `localhost` and `127.0.0.1` URLs to the proxy (`neonFetchEndpoint` in `src/server/db/index.ts`); every other host is delegated to the Neon driver default (the `api.<region>` rewrite, including `jwtAuth`). `scripts/local-db.sh down` removes both containers (data is lost). Re-run `up` to pick up new migrations (no drizzle journal is written). `up` fails after 60 s if Postgres never becomes ready, and needs host ports 5432 and 4444 free.
+
+The proxy image is `ghcr.io/timowilhelm/local-neon-http-proxy`, the community local Neon HTTP proxy (source: github.com/TimoWilhelm/local-neon-http-proxy), pinned by digest in `scripts/local-db.sh` so it cannot change under us. It is trusted only because it sees a throwaway local database and is used for local runs, never for dev or production. Review the new digest before bumping it. `drizzle-kit migrate` does not work against this database, which is why the script applies the SQL itself.
 
 Run the built Worker against it. `.env` secrets would override `--var`, so turn them off for this run, and override `SITE_URL` (it is authoritative and is https in `wrangler.jsonc` `dev`; an https base URL makes the session cookie `__Secure-` prefixed, so the e2e cookie would not be accepted over http):
 
@@ -27,7 +29,7 @@ scripts/local-db.sh up
 pnpm build
 CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV=false pnpm start \
   --var SITE_URL:http://localhost:3000 --var BETTER_AUTH_URL:http://localhost:3000 \
-  --var DATABASE_URL:$DB_URL \
+  --var "DATABASE_URL:$DB_URL" \
   --var BETTER_AUTH_SECRET:<secret> --var GOOGLE_CLIENT_ID:local-id --var GOOGLE_CLIENT_SECRET:local-secret
 E2E_SEED_DATABASE_URL=$DB_URL E2E_BETTER_AUTH_SECRET=<secret> \
   pytest e2e/admin-access -rs

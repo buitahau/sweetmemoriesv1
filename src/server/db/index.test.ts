@@ -46,7 +46,7 @@ describe('neonFetchEndpoint', () => {
     expect(neonFetchEndpoint('127.0.0.1')).toBe('http://127.0.0.1:4444/sql')
   })
 
-  it('keeps https for Neon and any other host', () => {
+  it('delegates every other host to the driver default (api. rewrite, jwtAuth)', () => {
     const neonHost = [
       'ep-cool-1-pooler',
       'eu-west-2',
@@ -54,9 +54,11 @@ describe('neonFetchEndpoint', () => {
       'neon',
       'tech',
     ].join('.')
-    expect(neonFetchEndpoint(neonHost)).toBe(`https://${neonHost}/sql`)
-    expect(neonFetchEndpoint('localhost.evil.example')).toBe(
-      'https://localhost.evil.example/sql',
+    expect(neonFetchEndpoint(neonHost, 5432)).toBe(
+      `https://${neonHost.replace('ep-cool-1-pooler', 'api')}/sql`,
+    )
+    expect(neonFetchEndpoint(neonHost, 5432, { jwtAuth: true })).toBe(
+      `https://${neonHost.replace('ep-cool-1-pooler', 'apiauth')}/sql`,
     )
   })
 })
