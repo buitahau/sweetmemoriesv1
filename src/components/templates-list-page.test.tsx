@@ -23,16 +23,20 @@ describe('TemplatesListPage', () => {
     expect(html.indexOf('Garden Party')).toBeLessThan(html.indexOf('First Day'))
     expect(html).toContain('Draft')
     expect(html).toContain('Approved')
-    expect(html).toContain('<td class="px-4 py-3">5</td>')
+    expect(html).toMatch(/<td[^>]*>5<\/td>/)
     expect(html).toContain('1 May 2026')
     expect(html).toContain('dateTime="2026-05-01T10:00:00.000Z"')
   })
 
   it('labels every status', () => {
     const html = render([
-      item({ id: 'a', status: 'in_review' }),
-      item({ id: 'b', status: 'rejected' }),
+      item({ id: 'a', status: 'draft' }),
+      item({ id: 'b', status: 'in_review' }),
+      item({ id: 'c', status: 'approved' }),
+      item({ id: 'd', status: 'rejected' }),
     ])
+    expect(html).toContain('Draft')
+    expect(html).toContain('Approved')
     expect(html).toContain('In review')
     expect(html).toContain('Rejected')
   })

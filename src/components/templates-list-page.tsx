@@ -24,6 +24,8 @@ export function isEditable(status: Status): boolean {
   return status === 'draft' || status === 'rejected'
 }
 
+// UTC keeps server render and hydration identical; an admin far from UTC may
+// see a date one day off. Acceptable for an admin tool.
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
@@ -94,7 +96,10 @@ export function TemplatesListPage({
                     key={t.id}
                     className="border-pink-edge border-b last:border-b-0"
                   >
-                    <th scope="row" className="px-4 py-3 font-bold break-words">
+                    <th
+                      scope="row"
+                      className="px-4 py-3 font-bold [overflow-wrap:anywhere]"
+                    >
                       {t.name}
                     </th>
                     <td className="px-4 py-3">
@@ -125,6 +130,19 @@ export function TemplatesListPage({
             </table>
           </div>
         )}
+      </div>
+    </main>
+  )
+}
+
+export function TemplatesListError() {
+  return (
+    <main className="bg-cream text-ink font-body min-h-screen px-4 py-8 text-[17px]">
+      <div className="mx-auto max-w-4xl">
+        <h1 className="font-display text-3xl font-bold">Templates</h1>
+        <p role="alert" className="mt-4">
+          Could not load templates. Try again later.
+        </p>
       </div>
     </main>
   )
