@@ -1,4 +1,5 @@
 import { createHmac, randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
@@ -148,5 +149,51 @@ describe('/admin guard with a real signed session cookie', () => {
     expect(await requireAdmin(adminRequest(cookie))).toEqual({
       userId: sam.userId,
     })
+  })
+})
+
+/** The SQL block that follows a "## <heading>" in docs/infra/admin-role.md, with the example email swapped. */
+function docSql(heading: string, email: string) {
+  const doc = readFileSync(
+    join(process.cwd(), 'docs/infra/admin-role.md'),
+    'utf8',
+  )
+  const section = doc.split(`## ${heading}`)[1] ?? ''
+  const sql = /```sql\n([\s\S]*?)```/.exec(section)?.[1]
+  if (!sql) throw new Error(`no sql block under "${heading}"`)
+  return sql.replace('ada@example.com', email)
+}
+
+describe('documented grant and revoke SQL drives the /admin guard', () => {
+  it('grant: forbidden then admin; revoke: forbidden again, same cookie, no sign-out', async () => {
+    const sam = await seed('user')
+    const email = (
+      await client.query<{ email: string }>(
+        `select email from "user" where id = $1`,
+        [sam.userId],
+      )
+    ).rows[0].email
+    const cookie = cookieFor(sam.token)
+    expect((await load(adminRequest(cookie))).access).toBe('forbidden')
+
+    const granted = await client.query(docSql('Grant', email.toUpperCase()))
+    expect(granted.rows).toHaveLength(1)
+    const { access, headers } = await load(adminRequest(cookie))
+    expect(access).toBe('admin')
+    expect(headers.get('Cache-Control')).toBe('no-store')
+    expect(headers.get('X-Robots-Tag')).toBe('noindex')
+
+    const revoked = await client.query(docSql('Revoke', email))
+    expect(revoked.rows).toHaveLength(1)
+    expect((await load(adminRequest(cookie))).access).toBe('forbidden')
+  })
+
+  it('the documented SQL matches nobody for an unknown email, so access is unchanged', async () => {
+    const sam = await seed('user')
+    const granted = await client.query(docSql('Grant', 'nobody@example.com'))
+    expect(granted.rows).toHaveLength(0)
+    expect((await load(adminRequest(cookieFor(sam.token)))).access).toBe(
+      'forbidden',
+    )
   })
 })
