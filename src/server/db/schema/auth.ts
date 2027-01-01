@@ -1,4 +1,12 @@
-import { boolean, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import {
+  boolean,
+  check,
+  index,
+  pgTable,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core'
 
 // Better Auth core schema (user, session, account, verification), written to
 // match what `@better-auth/cli generate` emits for the Drizzle adapter.
@@ -7,20 +15,24 @@ import { boolean, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 export const USER_ROLES = ['user', 'admin'] as const
 export type UserRole = (typeof USER_ROLES)[number]
 
-export const user = pgTable('user', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull().unique(),
-  emailVerified: boolean('email_verified').default(false).notNull(),
-  image: text('image'),
-  // 'user' by default; 'admin' is granted only by SQL (ADR 0010), never from input.
-  role: text('role', { enum: USER_ROLES }).default('user').notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at')
-    .defaultNow()
-    .$onUpdate(() => new Date())
-    .notNull(),
-})
+export const user = pgTable(
+  'user',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull().unique(),
+    emailVerified: boolean('email_verified').default(false).notNull(),
+    image: text('image'),
+    // 'user' by default; 'admin' is granted only by SQL (ADR 0010), never from input.
+    role: text('role', { enum: USER_ROLES }).default('user').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (t) => [check('user_role_check', sql`${t.role} in ('user', 'admin')`)],
+)
 
 export const session = pgTable(
   'session',

@@ -15,7 +15,7 @@ describe('auth schema', () => {
     expect(names).toEqual(['user', 'session', 'account', 'verification'])
   })
 
-  it('adds user.role: not null, default user, user or admin only', () => {
+  it('adds user.role: not null, default user, user or admin only (TS enum)', () => {
     const role = getTableConfig(schema.user).columns.find(
       (c) => c.name === 'role',
     )
@@ -44,7 +44,7 @@ describe('auth schema', () => {
   })
 })
 
-describe('first migration', () => {
+describe('migrations', () => {
   const dir = join(process.cwd(), 'drizzle')
   const sqlFiles = readdirSync(dir).filter((f) => f.endsWith('.sql'))
   const firstMigrationFiles = sqlFiles.filter((f) => f.startsWith('0000_'))
@@ -84,6 +84,9 @@ describe('first migration', () => {
     expect(second).toHaveLength(1)
     expect(readFileSync(join(dir, second[0]), 'utf8')).toContain(
       `ALTER TABLE "user" ADD COLUMN "role" text DEFAULT 'user' NOT NULL`,
+    )
+    expect(readFileSync(join(dir, second[0]), 'utf8')).toContain(
+      `CONSTRAINT "user_role_check" CHECK`,
     )
   })
 

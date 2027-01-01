@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { getDb } from '../db'
 import * as schema from '../db/schema'
+import { USER_ROLES } from '../db/schema/auth'
 import { GOOGLE_SCOPES, type AuthConfig } from './config'
 
 /**
@@ -31,9 +32,10 @@ export function buildAuthOptions(
     user: {
       additionalFields: {
         role: {
-          type: 'string' as const,
+          // Typed from USER_ROLES so `session.user.role` is 'user' | 'admin', not string.
+          type: [...USER_ROLES],
           required: false,
-          defaultValue: 'user',
+          defaultValue: 'user' as const,
           input: false,
         },
       },

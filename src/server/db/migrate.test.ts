@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 // Runs the real committed migration against an in-process Postgres (PGlite),
 // so we know Postgres actually accepts the SQL and that re-running is a no-op.
-describe('first migration on Postgres', () => {
+describe('migrations on Postgres', () => {
   const folder = join(process.cwd(), 'drizzle')
   let client: PGlite
   let db: ReturnType<typeof drizzle>
@@ -58,6 +58,24 @@ describe('first migration on Postgres', () => {
         `insert into "user" (id, name, email, role) values ('u-null', 'N', 'null@example.com', null)`,
       ),
     ).rejects.toThrow()
+  })
+
+  it.each(['superuser', 'Admin', 'admn', ''])(
+    'rejects role %j at the database (user_role_check)',
+    async (role) => {
+      await expect(
+        client.query(
+          `insert into "user" (id, name, email, role) values ($1, 'X', $2, $3)`,
+          [`u-bad-${role}`, `bad-${role}@example.com`, role],
+        ),
+      ).rejects.toThrow(/user_role_check/)
+    },
+  )
+
+  it('accepts role admin', async () => {
+    await client.query(
+      `insert into "user" (id, name, email, role) values ('u-adm', 'A', 'adm@example.com', 'admin')`,
+    )
   })
 
   it('rejects a duplicate user email', async () => {
