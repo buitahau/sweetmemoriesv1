@@ -198,3 +198,56 @@ def set_role(user_id, role, base_url):
     with psycopg.connect(database_url, autocommit=True) as conn:
         cur = conn.execute('UPDATE "user" SET role = %s WHERE id = %s AND id LIKE \'e2e-user-%%\'', (role, user_id))
         assert cur.rowcount == 1, f"set_role matched {cur.rowcount} rows for {user_id}"
+
+
+# ---------------------------------------------------------------------------------------------
+# Template seeding (template-list e2e). Same check_seed_allowed guard as the session seeding above.
+# ---------------------------------------------------------------------------------------------
+TEMPLATE_STATUSES = ("draft", "in_review", "approved", "rejected")
+
+
+def seed_template(base_url, created_by, name, status="draft", block_count=1, updated_at=None):
+    """Insert one Template (simple Text Blocks, matching definition shape) owned by created_by; return its id.
+
+    updated_at is a naive UTC datetime (default: now). Raises SeedRefused when not allowed, ValueError on a bad status.
+    Rows are named by the caller; remove them with delete_seeded_templates.
+    """
+    import json
+
+    if status not in TEMPLATE_STATUSES:
+        raise ValueError(f"unknown status {status!r}")
+    database_url, _ = _seed_config(base_url)
+    psycopg = _psycopg()
+    updated_at = updated_at or _now()
+    blocks = [{"id": f"b{i}", "type": "text", "fields": {"text": "Hello"}} for i in range(block_count)]
+    definition = {
+        "version": 1,
+        "wrapper": {"classes": "", "css": "", "compiledCss": "", "script": ""},
+        "blocks": blocks,
+    }
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        row = conn.execute(
+            "INSERT INTO template (name, status, definition, created_by, created_at, updated_at) "
+            "VALUES (%s,%s,%s::jsonb,%s,%s,%s) RETURNING id",
+            (name, status, json.dumps(definition), created_by, updated_at, updated_at),
+        ).fetchone()
+    return str(row[0])
+
+
+def count_templates(base_url):
+    """Number of Templates in the seed database (the empty state can only be checked when it is 0)."""
+    database_url, _ = _seed_config(base_url)
+    psycopg = _psycopg()
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        return conn.execute("SELECT count(*) FROM template").fetchone()[0]
+
+
+def delete_seeded_templates(base_url, created_by_ids):
+    """Remove Templates created by the given seeded e2e Users (only ids starting with e2e-user-)."""
+    database_url, _ = _seed_config(base_url)
+    ids = [i for i in created_by_ids if str(i).startswith("e2e-user-")]
+    if not ids:
+        return
+    psycopg = _psycopg()
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        conn.execute("DELETE FROM template WHERE created_by = ANY(%s)", (ids,))
