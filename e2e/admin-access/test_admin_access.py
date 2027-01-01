@@ -4,6 +4,15 @@ Written for task 02 (docs/tasks/admin-access/02-admin-guard-and-layout-route.md)
 the /admin layout route. Scenario 2.3 (Template server functions) belongs to later tasks and the
 US-admin-access-1 scenarios to task 04; the full suite is task 05.
 
+Case list (ID, type, session, script):
+    2.1  security  public  anonymous /admin and /admin/templates redirect to /sign-in
+    2.2  security  user    role user gets 404 on /admin/templates and on /admin
+    2.4  happy     admin   admin gets 200, Cache-Control no-store, robots noindex
+    2.5  security  admin   role revoked mid-session gives 404 on /admin/templates and on /admin
+Coverage gaps: 2.3 (Template server functions) is deferred to later tasks; no edge case for an unknown
+/admin/* child as admin; /admin/templates does not exist yet (404 for every role), so the guard is asserted
+on /admin, which the same layout beforeLoad guards, until the template-list route lands.
+
 Signed-in scenarios skip as BLOCKED without the seed variables (e2e/README.md). Run against a local server:
     E2E_BASE_URL=http://localhost:3000 .venv-e2e/bin/pytest e2e/admin-access -rs
 Screenshots go to e2e/admin-access/screenshots (git-ignored by e2e/*/screenshots/).
@@ -63,6 +72,11 @@ def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, bro
     page, resp = _open(browser_with(sam), "/admin/templates", "2_2_sam_admin_templates")
     _assert_not_found(page, resp)
     assert urlparse(page.url).path == "/admin/templates"
+    # /admin/templates is a 404 for every role until the template-list route lands, so also check /admin,
+    # which exists and is guarded by the same layout beforeLoad: the test then fails if the guard breaks.
+    page2, resp2 = _open(browser_with(sam), "/admin", "2_2_sam_admin")
+    _assert_not_found(page2, resp2)
+    assert urlparse(page2.url).path == "/admin"
     # TODO(template-list task 02): once Templates exist, seed one and assert its name is absent from page.content().
 
 
@@ -88,3 +102,5 @@ def test_US_admin_access_2_5_revoked_role_mid_session_gives_not_found(auth_confi
     set_role(ada["user_id"], "user", BASE)
     page2, resp2 = _open(ctx, "/admin/templates", "2_5_after_revoke")
     _assert_not_found(page2, resp2)
+    page3, resp3 = _open(ctx, "/admin", "2_5_after_revoke_admin")  # exists today; 200 before the revoke
+    _assert_not_found(page3, resp3)
