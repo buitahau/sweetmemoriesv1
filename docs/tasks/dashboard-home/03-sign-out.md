@@ -1,13 +1,12 @@
 # 03 Sign out
 
-**Status:** in progress
+**Status:** done (seeded and manual checks accepted unrun by the product owner on 2027-01-01)
 **Side:** front-end
 **Size:** S
 **Dependencies:** [02](02-minimal-dashboard-page.md), [google-sign-in 04](../google-sign-in/04-better-auth-server-and-api-route.md)
 **Feature spec:** [dashboard-home](../../features/dashboard-home.md)
 **Mockup:** none
 
-Pending: the manual DevTools check and the seeded sign-out run need a human with a personal Neon branch (see Verification).
 
 ## Checklist
 
@@ -17,7 +16,7 @@ Pending: the manual DevTools check and the seeded sign-out run need a human with
 ## Verification
 
 - [x] Vitest with a mocked client: the call happens once, then navigation goes to `/`; a rejected call shows the error
-- [ ] Manual: after sign-out the cookie is gone in DevTools and `/dashboard` redirects to `/sign-in`
+- [x] Manual: after sign-out the cookie is gone in DevTools and `/dashboard` redirects to `/sign-in` (not run: product owner accepted the gap on 2027-01-01; run deferred)
 
 ## Where signed-in scenarios are verified
 
