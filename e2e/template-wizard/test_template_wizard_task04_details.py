@@ -6,7 +6,8 @@ Case list (ID, type, session, script). Every test is in this file.
     1.3  edge     admin  81-char name is rejected, 80-char name saves
     1.4  failure  admin  501-char description: "Description must be 500 characters or fewer"
     1.5  happy    admin  new "Garden Party" + Next: created, lands on Wrapper
-    2.6  edge     admin  unsaved change + browser Back or a nav link: warned before leaving (replaces the BLOCKED stub)
+    2.6  edge     admin  unsaved change + browser Back: in-app "Leave this page?" dialog, Stay keeps the edit
+    2.6b edge     admin  nav link half: BLOCKED stub, no nav link out of the wizard yet
     COV  check    -      every scenario 1.1 to 1.5 and 2.6 has a test in this file
 Needs the seed variables and `pnpm build && pnpm start` (e2e/README.md). Screenshots: e2e/template-wizard/screenshots.
 Run: E2E_BASE_URL=http://localhost:3000 .venv-e2e/bin/pytest e2e/template-wizard/test_template_wizard_task04_details.py -rs
@@ -133,29 +134,33 @@ def test_US_template_wizard_1_5_next_creates_and_opens_wrapper(admin):
 def test_US_template_wizard_2_6_unsaved_changes_warn_before_leaving(admin):
     """US-template-wizard-2.6 (edge, admin): Given unsaved changes, When Ada clicks the browser Back button or a nav link, Then she is warned before leaving.
 
-    The Details page has no nav link out of the wizard (the step links only move within the Template and save first),
-    so the leave route tested is the browser Back button. The warning is either the in-app "Leave this page?" dialog
-    (router history move) or the browser's own beforeunload prompt (document navigation); Stay keeps her on the page.
+    Back half only (the nav-link half is a BLOCKED stub below). The in-app "Leave this page?" guard is a router
+    blocker, so it only fires on a router history move. Ada therefore reaches Details by router navigation (Next,
+    then the wizard's Back) instead of a full document load, edits the name, and presses the browser Back button,
+    which pops the router history to Wrapper. The alertdialog is asserted specifically.
     """
-    page = admin[1].new_page()
-    native = []
-    page.on("dialog", lambda d: (native.append(d.type), d.dismiss()))
-    page.goto(f"{BASE}/admin/templates", wait_until="networkidle")
-    page.get_by_role("link", name="New template").first.click()
-    page.wait_for_url(re.compile(r"/admin/templates/new/details$"))
-    page.wait_for_load_state("networkidle")
+    page = _new(admin, "2_6_before")
     _name(page).fill("Unsaved Party")
+    _btn(page, "Next").click()
+    page.wait_for_url(re.compile(rf"/admin/templates/{UUID}/wrapper$"))
+    _btn(page, "Back").click()
+    page.wait_for_url(re.compile(rf"/admin/templates/{UUID}/details$"))
+    details_path = urlparse(page.url).path
+    _name(page).fill("Unsaved Party edited")
     page.evaluate("history.back()")  # not page.go_back(): it waits for a navigation that Stay cancels
-    page.wait_for_timeout(1500)
     dialog = page.get_by_role("alertdialog", name="Leave this page?")
-    warned = dialog.count() == 1 or "beforeunload" in native
+    expect(dialog).to_be_visible()
     _shot(page, "2_6_back_warned")
-    assert warned, "no warning before leaving with unsaved changes"
-    if dialog.count():
-        dialog.get_by_role("button", name="Stay").click()
-    assert urlparse(page.url).path == "/admin/templates/new/details"
-    expect(_name(page)).to_have_value("Unsaved Party")
-    assert templates_by_creator(BASE, admin[0]["user_id"]) == []
+    dialog.get_by_role("button", name="Stay").click()
+    expect(dialog).to_have_count(0)
+    assert urlparse(page.url).path == details_path
+    expect(_name(page)).to_have_value("Unsaved Party edited")
+    assert [r[1] for r in templates_by_creator(BASE, admin[0]["user_id"])] == ["Unsaved Party"]
+
+
+def test_US_template_wizard_2_6_nav_link_warns():
+    """US-template-wizard-2.6, nav-link half (edge, admin): BLOCKED, the wizard has no nav link out of the Template yet."""
+    pytest.skip("BLOCKED: US-template-wizard-2.6 nav link half: no nav link out of the wizard yet")
 
 
 def test_template_wizard_task04_every_scenario_has_a_test():
