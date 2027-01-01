@@ -14,7 +14,7 @@
 
 ## Verification
 
-- [ ] Following the doc locally grants and revokes Admin (not run: no database available to the developer)
+- [ ] Following the doc locally grants and revokes Admin. Covered: the grant, revoke, unknown-email and list SQL against the real migrations (`src/server/db/migrate.test.ts`, PGlite). Open: the in-app `/admin` 200 then 404 under `pnpm dev`
 - [x] The helper still refuses non-local databases
 - [ ] Smoke e2e: a seeded Admin gets 200 on `/admin`, a seeded user gets 404 (not run: skips as BLOCKED without `E2E_SEED_*`; run `pytest e2e/admin-access -rs -k '2_2 or 2_4'` against a local DB and `pnpm start`)
 
@@ -24,6 +24,4 @@
 
 **Run 2027-01-01 (no database):** `pnpm build`, then `with_server.py --server "pnpm start" --port 3000 -- pytest e2e/admin-access -rs`: 8 passed (2.1 anonymous redirect on `/admin` and `/admin/templates`, seed-helper unit checks), 3 skipped as BLOCKED (2.2, 2.4, 2.5: no `E2E_SEED_DATABASE_URL`). Screenshots (looked at, login page shown): `e2e/admin-access/screenshots/2_1_admin.png`, `2_1_admin_templates.png`. The signed-in items still need a database.
 
-**Review follow-up:** the two unchecked verification items still need a run by someone with a local or allow-listed Neon branch (`pnpm start`, `E2E_SEED_*`, then `pytest e2e/admin-access -rs -k '2_2 or 2_4 or 2_5'` and `docs/infra/admin-role.md` "Verify locally"). Record result and screenshot paths here. The developer environment has no database or seed variables, so this was not run. Spec gaps for the business-analyst: US-admin-access-1 has no failure or edge case (for example a revoked Admin reloading `/dashboard`); US-admin-access-2 has no edge case for an unknown `/admin/*` child opened by an Admin.
-
-**Dev test follow-up (2027-01-01):** the tester's BLOCKED results (2.2, 2.4, 2.5 and the local grant/revoke) are environmental, not code defects: no `E2E_SEED_*` and the seed guard correctly refuses the dev Worker. The grant, revoke and zero-row (unknown email) SQL from `docs/infra/admin-role.md` was run on a throwaway Postgres 16 (docker) against a minimal `user` table: grant returned one row with role `admin` (email matched case-insensitively), revoke returned role `user`, unknown email returned zero rows. Still open: the signed-in e2e (2.2, 2.4, 2.5) and the app-level `/admin` check, which need `pnpm start` plus a Neon developer branch with migrations. Unit tests 500/500, lint, typecheck and build pass.
+**Open verification:** the signed-in e2e (2.2, 2.4, 2.5) and the in-app `/admin` check (200 for a granted User, 404 after revoke) are not run: the developer and dev-test environments have no database or `E2E_SEED_*`, and the seed guard correctly refuses the dev Worker. To run them: `pnpm build`, `pnpm start` with a local or allow-listed Neon branch with migrations, set `E2E_SEED_*`, then `pytest e2e/admin-access -rs -k '2_2 or 2_4 or 2_5'` and "Verify locally" in `docs/infra/admin-role.md`; record the result and screenshot paths here. The SQL itself is covered by a committed test in `src/server/db/migrate.test.ts`. Spec gaps for the business-analyst: US-admin-access-1 has no failure or edge case (for example a revoked Admin reloading `/dashboard`); US-admin-access-2 has no edge case for an unknown `/admin/*` child opened by an Admin.
