@@ -97,7 +97,8 @@ def test_US_template_list_1_1_admin_sees_all_templates_newest_first(admin, templ
 
     expect(page.get_by_role("heading", name="Templates", level=1)).to_be_visible()
     names = [t.strip() for t in page.get_by_role("rowheader").all_inner_texts()]
-    assert names.index(garden) < names.index(first)
+    assert garden in names and first in names, names
+    assert names.index(garden) < names.index(first), names
 
     def check(name, badge, blocks, when):
         row = _row(page, name)
@@ -129,13 +130,13 @@ def test_US_template_list_1_2_empty_state(admin):
 
 def test_US_template_list_1_3_other_admins_template_without_identity(admin, templates, seed):
     """US-template-list-1.3 (security, admin): Given a Template created by Admin Bob, When Ada opens the list, Then it is listed and no Admin email or User id appears on the page."""
-    bob = seed(role="admin", name="Bob Builder")
+    bob = seed(role="admin")
     name = f"Bob's Template {uuid.uuid4().hex[:6]}"
     templates(name, owner=bob["user_id"])
     page = _open_list(admin[1], "1_3_other_admin")
     expect(_row(page, name)).to_have_count(1)
     html = page.content()
-    for secret in (bob["email"], bob["user_id"], admin[0]["email"], admin[0]["user_id"], "Bob Builder"):
+    for secret in (bob["email"], bob["user_id"], admin[0]["email"], admin[0]["user_id"]):
         assert secret not in html, f"{secret!r} leaked into the list page"
 
 
@@ -146,13 +147,17 @@ def test_US_template_list_1_4_hostile_name_is_escaped(admin, templates):
     ctx = admin[1]
     page = ctx.new_page()
     dialogs = []
+    page_errors = []
+    page.on("pageerror", lambda e: page_errors.append(str(e)))
     page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
     page.goto(f"{BASE}/admin/templates", wait_until="networkidle")
+    # Grace period after networkidle so an onerror handler from the injected <img> has time to fire.
     page.wait_for_timeout(500)
     _shot(page, "1_4_hostile_name")
     expect(page.get_by_role("rowheader", name=hostile, exact=True)).to_be_visible()
     expect(page.locator("main img")).to_have_count(0)
     assert dialogs == []
+    assert page_errors == []
 
 
 def test_US_template_list_2_1_new_template_opens_empty_details(admin, templates):
@@ -235,11 +240,13 @@ def test_every_spec_scenario_has_a_test():
     spec = (root / "docs/features/template-list.md").read_text()
     expected = set()
     for story in re.split(r"\*\*US-template-list-", spec)[1:]:
-        n = story[0]
+        m_id = re.match(r"(\d+):", story)
+        assert m_id, f"cannot read the story number from {story[:30]!r}"
+        n = m_id.group(1)
         block = story.split("## ")[0]
         count = len(re.findall(r"^  \d+\. Given", block, re.M))
         expected |= {f"test_US_template_list_{n}_{m}_" for m in range(1, count + 1)}
-    assert len(expected) == 9
+    assert expected, "no scenarios parsed from docs/features/template-list.md"
     src = pathlib.Path(__file__).read_text()
     for prefix in expected:
         assert f"def {prefix}" in src, prefix

@@ -1,0 +1,58 @@
+{
+  "input": {
+    "blockCount": 3,
+    "blockTypes": [
+      "gallery",
+      "custom"
+    ],
+    "scriptErrorOnBlock": 1
+  },
+  "definition": {
+    "version": 1,
+    "wrapper": {
+      "classes": "",
+      "css": "",
+      "compiledCss": "",
+      "script": ""
+    },
+    "blocks": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "position": 0,
+        "type": "gallery",
+        "name": "Block 1",
+        "classes": "",
+        "css": "",
+        "compiledCss": "",
+        "script": ""
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "position": 1,
+        "type": "custom",
+        "name": "Block 2",
+        "classes": "",
+        "css": "",
+        "compiledCss": "",
+        "script": "eval(\"1\")",
+        "markup": "<p></p>",
+        "fields": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "position": 2,
+        "type": "text",
+        "name": "Block 3",
+        "classes": "",
+        "css": "",
+        "compiledCss": "",
+        "script": ""
+      }
+    ]
+  },
+  "checkResult": {
+    "blocks.1.script": [
+      "Script is not allowed: uses eval"
+    ]
+  }
+}

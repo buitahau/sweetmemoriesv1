@@ -204,32 +204,76 @@ def set_role(user_id, role, base_url):
 # Template seeding (template-list e2e). Same check_seed_allowed guard as the session seeding above.
 # ---------------------------------------------------------------------------------------------
 TEMPLATE_STATUSES = ("draft", "in_review", "approved", "rejected")
+SEED_BLOCK_TYPES = ("text", "timeline", "gallery", "carousel", "photoGrid", "custom")
 
 
-def seed_template(base_url, created_by, name, status="draft", block_count=1, updated_at=None):
-    """Insert one Template (simple Text Blocks, matching definition shape) owned by created_by; return its id.
+def build_seed_content(block_count, block_types=None, script_error_on_block=None):
+    """Definition and check_result for a seeded Template; the same output as buildSeedContent in src/server/templates/seed.ts.
 
-    updated_at is a naive UTC datetime (default: now). Raises SeedRefused when not allowed, ValueError on a bad status.
-    Rows are named by the caller; remove them with delete_seeded_templates.
+    Parity is tested against the golden fixture src/server/templates/seed.golden.json (both sides assert it).
+    The error text is a placeholder until the ADR 0015 script checker lands; then it must match the checker's output.
     """
-    import json
-
-    if status not in TEMPLATE_STATUSES:
-        raise ValueError(f"unknown status {status!r}")
-    database_url, _ = _seed_config(base_url)
-    psycopg = _psycopg()
-    updated_at = updated_at or _now()
-    blocks = [{"id": f"b{i}", "type": "text", "fields": {"text": "Hello"}} for i in range(block_count)]
+    if not isinstance(block_count, int) or isinstance(block_count, bool) or not 0 <= block_count <= 20:
+        raise ValueError("block_count must be an integer from 0 to 20")
+    if script_error_on_block is not None and (
+        not isinstance(script_error_on_block, int)
+        or isinstance(script_error_on_block, bool)
+        or not 0 <= script_error_on_block < block_count
+    ):
+        raise ValueError("script_error_on_block must be a Block index")
+    block_types = block_types or []
+    for btype in block_types:
+        if btype not in SEED_BLOCK_TYPES:
+            raise ValueError(f"unknown block type {btype!r}")
+    blocks = []
+    for i in range(block_count):
+        btype = block_types[i] if i < len(block_types) else "text"
+        block = {
+            "id": f"00000000-0000-4000-8000-{i + 1:012d}",
+            "position": i,
+            "type": btype,
+            "name": f"Block {i + 1}",
+            "classes": "",
+            "css": "",
+            "compiledCss": "",
+            "script": 'eval("1")' if i == script_error_on_block else "",
+        }
+        if btype == "custom":
+            block.update({"markup": "<p></p>", "fields": []})
+        blocks.append(block)
     definition = {
         "version": 1,
         "wrapper": {"classes": "", "css": "", "compiledCss": "", "script": ""},
         "blocks": blocks,
     }
+    check_result = {} if script_error_on_block is None else {
+        f"blocks.{script_error_on_block}.script": ["Script is not allowed: uses eval"]
+    }
+    return definition, check_result
+
+
+def seed_template(base_url, created_by, name, status="draft", block_count=1, updated_at=None, block_types=None,
+                  script_error_on_block=None):
+    """Insert one Template (validator-approved definition plus the matching check_result) owned by created_by; return its id.
+
+    Mirrors seedTemplate in src/server/templates/seed.ts (one seeding shape). updated_at is a naive UTC datetime
+    (default: now). Raises SeedRefused when not allowed, ValueError on a bad status. Remove rows with delete_seeded_templates.
+    """
+    import json
+
+    if status not in TEMPLATE_STATUSES:
+        raise ValueError(f"unknown status {status!r}")
+    definition, check_result = build_seed_content(block_count, block_types, script_error_on_block)
+    database_url, _ = _seed_config(base_url)
+    psycopg = _psycopg()
+    updated_at = updated_at or _now()
+    submitted_at = None if status == "draft" else updated_at
     with psycopg.connect(database_url, autocommit=True) as conn:
         row = conn.execute(
-            "INSERT INTO template (name, status, definition, created_by, created_at, updated_at) "
-            "VALUES (%s,%s,%s::jsonb,%s,%s,%s) RETURNING id",
-            (name, status, json.dumps(definition), created_by, updated_at, updated_at),
+            "INSERT INTO template (name, status, definition, check_result, created_by, created_at, updated_at, submitted_at) "
+            "VALUES (%s,%s,%s::jsonb,%s::jsonb,%s,%s,%s,%s) RETURNING id",
+            (name, status, json.dumps(definition), json.dumps(check_result), created_by, updated_at, updated_at,
+             submitted_at),
         ).fetchone()
     return str(row[0])
 
