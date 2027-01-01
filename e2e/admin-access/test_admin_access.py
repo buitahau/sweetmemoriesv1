@@ -9,7 +9,8 @@ explicit BLOCKED tests, not silent passes.
 Case list (ID, type, session, script):
     2.1  security  public  anonymous /admin and /admin/templates redirect to /sign-in
     2.2  security  user    role user gets 404 on /admin/templates and on /admin
-    2.3  security  user    BLOCKED: save (template-wizard 02); the list is guarded by 2.2 (/admin/templates is 404 for a user) Template server functions are forbidden, database unchanged
+    2.3 (list)  security  user  non-admin GET to the list server function gets 403 and no Template data
+    2.3 (save)  security  user  BLOCKED on template-wizard 02 (the save server function does not exist yet)
     2.4  happy     admin   admin gets 200, Cache-Control no-store, robots noindex
     2.5  security  admin   role revoked mid-session gives 404 on /admin/templates and on /admin
 Coverage gaps: 2.3 is BLOCKED until template-wizard 02 lands; no edge case for an unknown /admin/* child as admin.
@@ -22,7 +23,7 @@ Screenshots go to e2e/admin-access/screenshots (git-ignored by e2e/*/screenshots
 import os
 import pathlib
 import re
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import pytest
 from playwright.sync_api import expect
@@ -118,11 +119,11 @@ _ASSET = re.compile(r"[A-Za-z0-9_./-]+\.js")
 def _server_fn_ids(request_ctx):
     """Server function ids found in the public client bundle (HTML script tags plus the JS they reference)."""
     html = request_ctx.get(f"{BASE}/").text()
-    seen, ids, queue = set(), set(), [m for m in re.findall(r'(?:src|href)="([^"]+\.js)"', html)]
+    seen, ids = set(), set()
+    queue = [urljoin(f"{BASE}/", m) for m in re.findall(r'(?:src|href)="([^"]+\.js)"', html)]
     while queue and len(seen) < 40:
-        ref = queue.pop(0)
-        url = ref if ref.startswith("http") else f"{BASE}/{ref.lstrip('./')}" if not ref.startswith("/") else f"{BASE}{ref}"
-        if url in seen:
+        url = queue.pop(0)
+        if url in seen or urlparse(url).netloc != urlparse(BASE).netloc:
             continue
         seen.add(url)
         r = request_ctx.get(url)
@@ -130,7 +131,7 @@ def _server_fn_ids(request_ctx):
             continue
         body = r.text()
         ids.update(_HEX_ID.findall(body))
-        queue.extend(m for m in _ASSET.findall(body) if "assets/" in m)
+        queue.extend(urljoin(url, m) for m in _ASSET.findall(body))
     return sorted(ids)
 
 

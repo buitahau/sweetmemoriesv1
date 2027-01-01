@@ -51,6 +51,8 @@ Admin seeding (admin-access task 03): `helpers.seed_signed_in_session(base_url, 
 
 `e2e/template-list` has one test per US-template-list scenario (1.1 to 2.5) plus a coverage check that every spec scenario has a test. Templates are seeded with `helpers.seed_template` (same local-only guard as session seeding; cleaned up with `helpers.delete_seeded_templates`), so the signed-in scenarios need the seed variables and a migrated database (`scripts/local-db.sh up`). 1.2 (empty state) skips as BLOCKED when the seed database already holds Templates; to run it, reset to a fresh database first (`scripts/local-db.sh` down, then up, then migrate) so the `template` table is empty. 2.1 to 2.5 check the list side and skip as BLOCKED at the wizard Details page until template-wizard 04 lands. Run with `.venv-e2e/bin/pytest e2e/template-list -rs`.
 
+On dev the `e2e/template-list` signed-in scenarios skip as BLOCKED (seeding is local-only). Verify the list on dev by hand with a real admin account: see "Verification on dev" in `docs/tasks/template-list/03-templates-list-page.md`.
+
 `e2e/homepage-seo` has one test per US-homepage-seo scenario (1.1 to 5.2), plus the task 01 and 02 checks. Every request is public (no cookies). Scenarios read the raw HTML (no JavaScript), except 3.6, which loads `/` in Chromium and compares the live head with the raw HTML.
 
 - Task 01: `test_homepage_seo_task01_site_config.py` (`SITE_INDEXABLE` and `getSiteConfig`: static config and docs checks, a `wrangler deploy --dry-run` of the built Worker, the helper's Vitest suites, and live `/` checks; `test_T01_V3c` asserts dev values, so it runs in the `dev` profile only).
