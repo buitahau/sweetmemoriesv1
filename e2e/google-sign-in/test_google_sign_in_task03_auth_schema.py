@@ -85,7 +85,7 @@ def test_T03_V1c_db_migrate_on_fresh_branch_and_rerun():
 def test_T03_domain_name_user_table_is_exported():
     """Checklist: the schema exports `user` as the User table (domain name)."""
     text = (ROOT / "src/server/db/schema/auth.ts").read_text()
-    assert re.search(r"export const user = pgTable\('user'", text)
+    assert re.search(r"export const user = pgTable\(\s*'user'", text)
 
 
 def test_T03_V2a_unique_index_on_user_email():
