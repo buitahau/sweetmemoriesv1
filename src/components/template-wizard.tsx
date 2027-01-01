@@ -1,5 +1,5 @@
 import { useBlocker, useLocation, useNavigate } from '@tanstack/react-router'
-import { createContext, useContext, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   initialState,
@@ -196,6 +196,67 @@ export function WizardMessage({
   )
 }
 
+/** Modal confirm for unsaved changes. Escape and Stay both keep the Admin on the page. */
+export function LeaveDialog({
+  created,
+  onStay,
+  onLeave,
+}: {
+  /** The Template already exists (a Next save created it) but newer edits are unsaved. */
+  created: boolean
+  onStay: () => void
+  onLeave: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (!d || d.open) return
+    // jsdom has no showModal; fall back to the open attribute there.
+    if (typeof d.showModal === 'function') d.showModal()
+    else d.setAttribute('open', '')
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="leave-title"
+      aria-describedby="leave-desc"
+      role="alertdialog"
+      className="text-ink m-auto rounded-2xl border border-current bg-white p-6"
+      onCancel={(e) => {
+        // Escape chooses Stay.
+        e.preventDefault()
+        onStay()
+      }}
+    >
+      <h2 id="leave-title" className="font-semibold">
+        Leave this page?
+      </h2>
+      <p id="leave-desc">
+        {created
+          ? 'This Template was already created, but your latest changes are not saved. If you leave, those changes are lost.'
+          : 'You have unsaved changes to this Template. If you leave, they are lost.'}
+      </p>
+      <div className="mt-4 flex gap-3">
+        <button
+          type="button"
+          autoFocus
+          className={`${button} bg-pink-button`}
+          onClick={onStay}
+        >
+          Stay
+        </button>
+        <button
+          type="button"
+          className={`${button} bg-white`}
+          onClick={onLeave}
+        >
+          Leave without saving
+        </button>
+      </div>
+    </dialog>
+  )
+}
+
 const defaultSave: SaveFn = async (input) => {
   const { saveTemplateDraftFn } = await import('../server/templates/save.fn')
   return saveTemplateDraftFn({ data: input })
@@ -244,6 +305,7 @@ export function TemplateWizard({
     withResolver: true,
   })
 
+  const blocked = blocker.status === 'blocked'
   const steps = buildSteps(state.draft.definition.blocks)
   const index = findStepIndex(steps, current)
   const readOnly = isLocked(state)
@@ -319,49 +381,23 @@ export function TemplateWizard({
             index={index}
             templateId={state.id}
             onGo={(step) => {
-              if (!busy) void moveTo(step)
+              if (!busy && !blocked) void moveTo(step)
             }}
           />
           <WizardMessage state={state} onReload={onReload} />
           <section className="rounded-2xl bg-white p-6">{children}</section>
-          {blocker.status === 'blocked' ? (
-            <div
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="leave-title"
-              aria-describedby="leave-desc"
-              className="rounded-2xl border border-current bg-white p-6"
-            >
-              <h2 id="leave-title" className="font-semibold">
-                Leave this page?
-              </h2>
-              <p id="leave-desc">
-                You have unsaved changes to this Template. If you leave, they
-                are lost.
-              </p>
-              <div className="mt-4 flex gap-3">
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => blocker.reset()}
-                >
-                  Stay
-                </button>
-                <button
-                  type="button"
-                  aria-label="Leave without saving"
-                  onClick={() => blocker.proceed()}
-                >
-                  Leave
-                </button>
-              </div>
-            </div>
+          {blocked ? (
+            <LeaveDialog
+              created={template === null && state.id !== null}
+              onStay={() => blocker.reset?.()}
+              onLeave={() => blocker.proceed?.()}
+            />
           ) : null}
           <ActionBar
             steps={steps}
             index={index}
             readOnly={readOnly}
-            busy={busy}
+            busy={busy || blocked}
             onBack={() => move(-1)}
             onNext={() => move(1)}
             onSave={onSave}

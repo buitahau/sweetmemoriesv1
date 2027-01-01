@@ -1,6 +1,6 @@
 # 03 Wizard shell and routing
 
-**Status:** todo
+**Status:** in review
 **Side:** front-end
 **Size:** M
 **Dependencies:** 02, Q-tb-mockups
@@ -9,15 +9,15 @@
 
 ## Checklist
 
-- [ ] Routes `/admin/templates/new/details` and `/admin/templates/$templateId/{details,wrapper,blocks/$blockId}`
-- [ ] Not-found for a malformed or unknown `$templateId` or `$blockId`
-- [ ] Step indicator from the Block list ("Block N · name")
-- [ ] Back/Next/Save bar: Back disabled on Details, Next disabled with "This is the last step" on the last Block step and the "Add your first Block" step
-- [ ] Next and Back save per Q-tb-next-saves (Next on `/new/details` always creates)
-- [ ] Unsaved-changes guard
+- [x] Routes `/admin/templates/new/details` and `/admin/templates/$templateId/{details,wrapper,blocks/$blockId}`
+- [x] Not-found for a malformed or unknown `$templateId` or `$blockId`
+- [x] Step indicator from the Block list ("Block N · name")
+- [x] Back/Next/Save bar: Back disabled on Details, Next disabled with "This is the last step" on the last Block step and the "Add your first Block" step
+- [x] Next and Back save per Q-tb-next-saves (Next on `/new/details` always creates)
+- [x] Unsaved-changes guard
 - [x] Messages with a Reload action (both get Reload; reloading shows the read-only state from the server): "This template was changed elsewhere. Reload to get the latest version." for `conflict`, and "This template is in review and can no longer be edited" for `not_editable`
-- [ ] Read-only mode for `in_review` and `approved`: Save disabled, Back and Next navigate only
-- [ ] Keep the latest `revision` in client state after every write
+- [x] Read-only mode for `in_review` and `approved`: Save disabled, Back and Next navigate only
+- [x] Keep the latest `revision` in client state after every write
 
 ## Verification
 

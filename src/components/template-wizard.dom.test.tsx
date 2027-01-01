@@ -246,6 +246,27 @@ describe('TemplateWizard', () => {
       )
     })
 
+    it('Escape chooses Stay', async () => {
+      const router = await start()
+      const dialog = screen.getByRole('alertdialog')
+      act(() => {
+        dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
+      })
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+      expect(router.state.location.pathname).toBe(
+        `/admin/templates/${ID}/details`,
+      )
+    })
+
+    it('disables Back, Next and Save while the dialog is open', async () => {
+      await start()
+      for (const name of ['Back', 'Next', 'Save']) {
+        expect(
+          (screen.getByRole('button', { name }) as HTMLButtonElement).disabled,
+        ).toBe(true)
+      }
+    })
+
     it('Leave completes the navigation', async () => {
       const router = await start()
       await userEvent.click(

@@ -16,6 +16,10 @@ vi.mock('../server/templates/save.fn', () => ({
   saveTemplateDraftFn: vi.fn(),
 }))
 
+vi.mock('../server/templates/list.fn', () => ({
+  getTemplateList: () => Promise.resolve([]),
+}))
+
 import { routeTree } from '../routeTree.gen'
 import { NotFound } from '../components/not-found'
 
@@ -137,6 +141,29 @@ describe('/admin/templates wizard routes', () => {
       `/admin/templates/${ID}/blocks/99999999-9999-4999-8999-999999999999`,
     )
     expect(html).toContain('Page not found')
+  })
+
+  it('reloads the Template when it is reopened after a save', async () => {
+    getTemplateForWizard.mockResolvedValueOnce(template)
+    const router = createRouter({
+      routeTree,
+      history: createMemoryHistory({
+        initialEntries: [`/admin/templates/${ID}/details`],
+      }),
+      defaultNotFoundComponent: NotFound,
+    })
+    await router.load()
+    // No RouterProvider here, so move the history by hand and load the new location.
+    router.history.push('/admin/templates/')
+    await router.load()
+    getTemplateForWizard.mockResolvedValue({ ...template, revision: 2 })
+    router.history.push(`/admin/templates/${ID}/details`)
+    await router.load()
+    const wizard = router.state.matches.find((m) =>
+      m.routeId.endsWith('/$templateId'),
+    )
+    expect(getTemplateForWizard).toHaveBeenCalledTimes(2)
+    expect((wizard?.loaderData as { revision: number }).revision).toBe(2)
   })
 
   it('does not load the Template for a non-admin', async () => {
