@@ -238,7 +238,11 @@ export function TemplateWizard({
   const allowLeave = useRef(false)
   const shouldBlock = () =>
     !allowLeave.current && shouldBlockLeave(stateRef.current)
-  useBlocker({ shouldBlockFn: shouldBlock, enableBeforeUnload: shouldBlock })
+  const blocker = useBlocker({
+    shouldBlockFn: shouldBlock,
+    enableBeforeUnload: shouldBlock,
+    withResolver: true,
+  })
 
   const steps = buildSteps(state.draft.definition.blocks)
   const index = findStepIndex(steps, current)
@@ -270,7 +274,11 @@ export function TemplateWizard({
 
   const goTo = async (path: string, message: WizardState['message']) => {
     // Only the Template-creating navigation hands the message over (new wizard instance).
-    await navigate({ to: path, state: { wizardMessage: message } as never })
+    await navigate(
+      template === null
+        ? { to: path, state: { wizardMessage: message } as never }
+        : { to: path },
+    )
   }
 
   const onSave = () =>
@@ -288,8 +296,9 @@ export function TemplateWizard({
     run(async () => {
       const before = stateRef.current
       const r = await saveAndMove(before, save, (id) => stepPath(id, target))
-      const edited = r.state === before ? false : finishSave(before, r.state)
-      if (r.navigateTo && !edited) {
+      if (r.state !== before) finishSave(before, r.state)
+      // Newer edits made during the save are not dropped: the blocker warns about them.
+      if (r.navigateTo) {
         await goTo(r.navigateTo, r.state === before ? null : r.state.message)
       }
     })
@@ -315,6 +324,39 @@ export function TemplateWizard({
           />
           <WizardMessage state={state} onReload={onReload} />
           <section className="rounded-2xl bg-white p-6">{children}</section>
+          {blocker.status === 'blocked' ? (
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="leave-title"
+              aria-describedby="leave-desc"
+              className="rounded-2xl border border-current bg-white p-6"
+            >
+              <h2 id="leave-title" className="font-semibold">
+                Leave this page?
+              </h2>
+              <p id="leave-desc">
+                You have unsaved changes to this Template. If you leave, they
+                are lost.
+              </p>
+              <div className="mt-4 flex gap-3">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => blocker.reset()}
+                >
+                  Stay
+                </button>
+                <button
+                  type="button"
+                  aria-label="Leave without saving"
+                  onClick={() => blocker.proceed()}
+                >
+                  Leave
+                </button>
+              </div>
+            </div>
+          ) : null}
           <ActionBar
             steps={steps}
             index={index}

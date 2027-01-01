@@ -218,22 +218,45 @@ describe('TemplateWizard', () => {
     expect(save).toHaveBeenCalledOnce()
   })
 
-  it('blocks leaving with unsaved edits', async () => {
-    const router = setup({
-      path: `/admin/templates/${ID}/details`,
-      template: tpl(),
-      save: vi.fn<SaveFn>(),
+  describe('unsaved-changes warning', () => {
+    const start = async () => {
+      const router = setup({
+        path: `/admin/templates/${ID}/details`,
+        template: tpl(),
+        save: vi.fn<SaveFn>(),
+      })
+      await screen.findByTestId('name')
+      act(() => updateDraftRef({ name: 'Unsaved' }))
+      await act(async () => {
+        void router.navigate({ to: '/admin/templates/new/details' })
+      })
+      await screen.findByRole('alertdialog')
+      return router
+    }
+
+    it('warns and Stay keeps the Admin on the page', async () => {
+      const router = await start()
+      expect(router.state.location.pathname).toBe(
+        `/admin/templates/${ID}/details`,
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Stay' }))
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+      expect(router.state.location.pathname).toBe(
+        `/admin/templates/${ID}/details`,
+      )
     })
-    await screen.findByTestId('name')
-    act(() => updateDraftRef({ name: 'Unsaved' }))
-    // A blocked navigation stays pending until the user decides, so do not await it.
-    await act(async () => {
-      void router.navigate({ to: '/admin/templates/new/details' })
-      await new Promise((r) => setTimeout(r, 50))
+
+    it('Leave completes the navigation', async () => {
+      const router = await start()
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Leave without saving' }),
+      )
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(
+          '/admin/templates/new/details',
+        ),
+      )
     })
-    expect(router.state.location.pathname).toBe(
-      `/admin/templates/${ID}/details`,
-    )
   })
 
   it('does not block when read-only', async () => {
