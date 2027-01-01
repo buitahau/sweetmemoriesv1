@@ -16,7 +16,8 @@ Case list (ID, type, session, script):
 Coverage gaps: 2.3 is BLOCKED until template-wizard 02 lands; no edge case for an unknown /admin/* child as admin.
 2.2 and 2.5 also assert on /admin, which the same layout beforeLoad guards.
 
-Signed-in scenarios skip as BLOCKED without the seed variables (e2e/README.md). Run against a local server:
+Signed-in scenarios skip as BLOCKED without the seed variables (e2e/README.md). 2.3 (list) needs the built Worker
+(`pnpm build && pnpm start`): under `pnpm dev` the server function ids are not hex, so it skips as BLOCKED. Run against a local server:
     E2E_BASE_URL=http://localhost:3000 .venv-e2e/bin/pytest e2e/admin-access -rs
 Screenshots go to e2e/admin-access/screenshots (git-ignored by e2e/*/screenshots/).
 """

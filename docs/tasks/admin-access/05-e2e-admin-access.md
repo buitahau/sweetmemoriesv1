@@ -3,14 +3,16 @@
 **Status:** in progress
 **Side:** front-end
 **Size:** S
-**Dependencies:** 03, 04, [template-list 01](../template-list/01-template-table-and-migration.md), [template-list 02](../template-list/02-list-templates-server-function.md), [template-list 04](../template-list/04-local-only-template-seed-helper.md), [template-wizard 02](../template-wizard/02-save-draft-server-function-with-revision-concurrency.md)
+**Dependencies:** 03, 04, [template-wizard 02](../template-wizard/02-save-draft-server-function-with-revision-concurrency.md)
 **Feature spec:** [admin-access](../../features/admin-access.md)
 **Mockup:** none
 
 ## Checklist
 
 - [ ] `e2e/admin-access/`: one test per scenario of US-admin-access-1 and US-admin-access-2. Scenario 2.3 calls only list and save (submit is in template-wizard 11)
-- [ ] Scenario 2.2: seed a Template and assert its name is absent from the 404 page; retarget 2.2 and 2.5 at `/admin/templates` (it is a 404 for every role until the template-list route lands, so task 02 asserts on `/admin` too)
+- [x] Scenario 2.2: seeds a Template and asserts its name is absent from the 404 page; 2.2 and 2.5 target `/admin/templates` and `/admin`
+- [x] Scenario 2.3, list half: non-admin GET to the list server function gets 403 and no Template data (written, not yet run: needs the built Worker and seed variables)
+- [ ] Scenario 2.3, save half: waits on template-wizard 02
 
 ## Verification
 
@@ -18,6 +20,6 @@
 
 ## Notes
 
-- Blocked on the dependency tasks above: scenario 2.3 and the Template-name check in 2.2 cannot be written until they are done.
+- Only the save half of 2.3 is blocked (template-wizard 02). The 2.2 Template-name check and the list half of 2.3 are written; the list half needs `pnpm build && pnpm start`, a migrated local database and the seed variables.
 - Live run against `pnpm start` with a local DB: 14 passed, 2 skipped (BLOCKED).
-- Do not mark done until the 2.3 test is real and the seeded Template-name check is folded into 2.2. A tripwire test (`test_admin_access_blockers_tripwire`) fails once template-list 01/02/04 and template-wizard 02 are all `done`.
+- Do not mark done until the save half of 2.3 is real and the new 2.2/2.3 tests have been seen to pass (and 2.3 to fail with the guard broken). A tripwire test (`test_admin_access_blockers_tripwire`) fails once template-wizard 02 is `done`.
