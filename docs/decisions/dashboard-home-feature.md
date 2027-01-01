@@ -13,7 +13,7 @@ Options:
 
 Recommended answer: Redirect to `/sign-in` (fail closed, nothing signed-in is rendered), then add it as US-dashboard-home-1 scenario 5.
 
-Answer: pending. Status: open.
+Answer: Redirect to `/sign-in` (the recommended option). The code already does this: `getSession` catches the error and returns null. Added as US-dashboard-home-1 scenario 5. Recorded from the review findings; the product owner may overrule. Status: answered.
 
 ### Q-dh-anon: US-dashboard-home-2 has no happy or edge scenario. Which should be added?
 
@@ -24,7 +24,7 @@ Options:
 
 Recommended answer: Add the edge scenario (trailing slash and query string for an anonymous visitor); skip the post-sign-in return until a redirect-back feature exists.
 
-Answer: pending. Status: open.
+Answer: Add the edge scenario (trailing slash and query string for an anonymous visitor), as recommended. Added as US-dashboard-home-2 scenario 3. The post-sign-in return stays out until a redirect-back feature exists. Recorded from the review findings; the product owner may overrule. Status: answered.
 
 ### Q-dh-signout-fail: US-dashboard-home-3 has no stated failure scenario. The sign-out request failing is covered only by the task 03 extra test `T03_V1`. What should happen?
 
@@ -34,4 +34,4 @@ Options:
 
 Recommended answer: Inline error and stay on the page, then add it as US-dashboard-home-3 scenario 4 so `T03_V1` maps to a spec scenario.
 
-Answer: pending. Status: open.
+Answer: Inline error (role status), stay on `/dashboard`, allow retry (the recommended option, what task 03 built and `T03_V1` asserts). Added as US-dashboard-home-3 scenario 4. Recorded from the review findings; the product owner may overrule. Status: answered.

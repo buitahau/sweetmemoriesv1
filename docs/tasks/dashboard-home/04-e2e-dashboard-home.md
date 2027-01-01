@@ -11,6 +11,7 @@
 
 - [x] Write one test per US-dashboard-home scenario using the google-sign-in 10 seeding helper (two Users for 1.3, two seeded sessions for 3.3)
 - [x] Remove the sign-out skip gate now that tasks 02 and 03 have landed (1.1's Sign out check and 3.1 to 3.3 run unconditionally)
+- [ ] Add a test for US-dashboard-home-2.3: anonymous `/dashboard/` and `/dashboard?x=1` redirect to `/sign-in` with no query in the redirect (needs no seeding)
 - [ ] Run the seeded cases for the first time against a personal Neon developer branch (see below); they have not been run yet
 
 ## Coverage
@@ -28,18 +29,20 @@
 | US-dashboard-home-3.1 | `test_US_dashboard_home_3_1_sign_out_ends_session` | blocked (no `E2E_SEED_*`, no Neon branch available) |
 | US-dashboard-home-3.2 | `test_US_dashboard_home_3_2_after_sign_out_dashboard_redirects[back]` / `[open]` | blocked (no `E2E_SEED_*`, no Neon branch available) |
 | US-dashboard-home-3.3 | `test_US_dashboard_home_3_3_sign_out_ends_only_current_session` | blocked (no `E2E_SEED_*`, no Neon branch available) |
+| US-dashboard-home-1.5 | unit test in task 01 (forced `getSession` throw); not an e2e case | not yet written |
+| US-dashboard-home-2.3 | to add in this task | not yet written |
 | Extra: task 01 Verification (security) | `test_T01_V1_loader_exposes_only_the_first_name` | blocked (no `E2E_SEED_*`, no Neon branch available) |
-| Extra: task 03 Verification (failure) | `test_T03_V1_sign_out_failure_shows_inline_error_and_stays` | blocked (no `E2E_SEED_*`, no Neon branch available) |
+| US-dashboard-home-3.4 (also task 03 Verification, failure) | `test_T03_V1_sign_out_failure_shows_inline_error_and_stays` | blocked (no `E2E_SEED_*`, no Neon branch available) |
 
-That is 9 scenarios plus 2 extra tests. T01_V1 checks that no email, full name, User id or session token leaks into the HTML; T03_V1 checks the inline error when sign-out fails. Until this task runs them, the seeded cases above are **unverified**, including task 01's 200 page, `no-store`, robots `noindex`, the "Hi there" fallback and the no-leak checks.
+That is 9 written scenarios (1.5 and 2.3 are new and not yet written; 3.4 is covered by T03_V1) plus 1 extra test. T01_V1 checks that no email, full name, User id or session token leaks into the HTML; T03_V1 checks the inline error when sign-out fails. Until this task runs them, the seeded cases above are **unverified**, including task 01's 200 page, `no-store`, robots `noindex`, the "Hi there" fallback and the no-leak checks.
 
 ## Verification
 
 - [ ] `pytest e2e/dashboard-home -rs` passes locally with no skips, against `pnpm start`, with `E2E_SEED_DATABASE_URL`, `E2E_SEED_NEON_ENDPOINT` and `E2E_BETTER_AUTH_SECRET` pointing at your own Neon developer branch (never the shared `.env` `DATABASE_URL`; see `e2e/README.md`)
 
-## Spec gaps found (report only, no tests written for them)
+## Spec gaps found
 
-Tracked as open questions in [dashboard-home-feature](../../decisions/dashboard-home-feature.md) (Q-dh-failure, Q-dh-anon, Q-dh-signout-fail), linked from the feature spec. For the business-analyst to turn into scenarios; `T03_V1` maps to Q-dh-signout-fail once answered.
+Answered in [dashboard-home-feature](../../decisions/dashboard-home-feature.md) and added to the spec as 1.5, 2.3 and 3.4. Only 1.5 (unit test, task 01) and 2.3 (this task) still need tests.
 
 ## Run status
 
