@@ -161,6 +161,35 @@ def test_US_dashboard_home_2_2_forged_or_expired_cookie_is_redirected(pw, auth_c
     expect(page.get_by_role("heading", name=GREETING)).to_have_count(0)
 
 
+@pytest.mark.parametrize("path", ["/dashboard/", "/dashboard?x=1"])
+def test_US_dashboard_home_2_3_anonymous_trailing_slash_or_query_is_redirected(pw, ctx, path):
+    """US-dashboard-home-2.3 (edge, session: public): an anonymous visitor opening /dashboard/ or /dashboard?x=1 is
+    redirected to /sign-in and the query string is not carried into the redirect."""
+    req = pw.request.new_context()
+    try:
+        # Follow the redirects by hand (a trailing slash may first be normalised to /dashboard).
+        url, location = f"{BASE}{path}", None
+        for _ in range(3):
+            r = req.get(url, max_redirects=0)
+            assert 300 <= r.status < 400, f"expected a redirect, got {r.status} at {url}"
+            location = urlparse(r.headers.get("location", ""))
+            assert "x=1" not in location.geturl(), "query string leaked into the redirect"
+            if location.path == "/sign-in":
+                break
+            url = f"{BASE}{location.path}"
+        assert location is not None and location.path == "/sign-in"
+        assert not location.query
+    finally:
+        req.dispose()
+
+    page = ctx.new_page()
+    page.goto(f"{BASE}{path}", wait_until="networkidle")
+    _shot(page, "2_3_" + ("slash" if path.endswith("/") else "query") + "_redirect")
+    _assert_on_sign_in(page)
+    assert "x=1" not in page.url
+    expect(page.get_by_role("heading", name=GREETING)).to_have_count(0)
+
+
 # --- US-dashboard-home-3: Sign out ---------------------------------------------------------------------------
 
 
