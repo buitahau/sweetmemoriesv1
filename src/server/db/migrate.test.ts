@@ -119,4 +119,43 @@ describe('migrations on Postgres', () => {
       ),
     ).rejects.toThrow()
   })
+
+  // The exact SQL from docs/infra/admin-role.md, run against the migrated schema.
+  describe('admin-role.md grant and revoke SQL', () => {
+    const grant = (email: string) =>
+      client.query<{ id: string; email: string; role: string }>(
+        `UPDATE "user" SET role = 'admin' WHERE lower(email) = lower('${email}') RETURNING id, email, role;`,
+      )
+    const revoke = (email: string) =>
+      client.query<{ id: string; email: string; role: string }>(
+        `UPDATE "user" SET role = 'user' WHERE lower(email) = lower('${email}') RETURNING id, email, role;`,
+      )
+    const listAdmins = () =>
+      client.query<{ id: string; email: string }>(
+        `SELECT id, email FROM "user" WHERE role = 'admin' ORDER BY email;`,
+      )
+
+    it('grants, lists, revokes and ignores unknown emails', async () => {
+      await client.query(
+        `insert into "user" (id, name, email) values ('u-grant', 'G', 'Grant.Me@Example.com')`,
+      )
+
+      const granted = await grant('grant.me@example.com')
+      expect(granted.rows).toHaveLength(1)
+      expect(granted.rows[0].role).toBe('admin')
+
+      const admins = await listAdmins()
+      expect(admins.rows.map((r) => r.email)).toContain('Grant.Me@Example.com')
+
+      const revoked = await revoke('GRANT.ME@example.com')
+      expect(revoked.rows).toHaveLength(1)
+      expect(revoked.rows[0].role).toBe('user')
+      expect((await listAdmins()).rows.map((r) => r.id)).not.toContain(
+        'u-grant',
+      )
+
+      expect((await grant('nobody@example.com')).rows).toHaveLength(0)
+      expect((await revoke('nobody@example.com')).rows).toHaveLength(0)
+    })
+  })
 })
