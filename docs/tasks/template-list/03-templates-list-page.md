@@ -1,6 +1,6 @@
 # 03 Templates list page
 
-**Status:** todo
+**Status:** done
 **Side:** front-end
 **Size:** M
 **Dependencies:** 02
@@ -9,11 +9,11 @@
 
 ## Checklist
 
-- [ ] `/admin/templates` table: name, status badge, Block count, updated date
-- [ ] "New template" button and the empty state
-- [ ] Edit for draft and rejected, View for the others
+- [x] `/admin/templates` table: name, status badge, Block count, updated date
+- [x] "New template" button and the empty state
+- [x] Edit for draft and rejected, View for the others
 
 ## Verification
 
-- [ ] Vitest: rows, badges, empty state, the malicious name rendered as text, Edit vs View by status
+- [x] Vitest: rows, badges, empty state, the malicious name rendered as text, Edit vs View by status
 - [ ] Manual: readable at 375 px, axe clean
