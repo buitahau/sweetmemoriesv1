@@ -171,3 +171,14 @@ def delete_seeded_user(user_id, base_url):
     psycopg = _psycopg()
     with psycopg.connect(database_url, autocommit=True) as conn:
         conn.execute('DELETE FROM "user" WHERE id = %s AND id LIKE \'e2e-user-%%\'', (user_id,))
+
+
+def set_role(user_id, role, base_url):
+    """Set user.role for a seeded User (same check_seed_allowed guard); fails loudly when no row matched."""
+    if role not in ("user", "admin"):
+        raise ValueError(f"unknown role {role!r}")
+    database_url, _ = _seed_config(base_url)
+    psycopg = _psycopg()
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        cur = conn.execute('UPDATE "user" SET role = %s WHERE id = %s AND id LIKE \'e2e-user-%%\'', (role, user_id))
+        assert cur.rowcount == 1, f"set_role matched {cur.rowcount} rows for {user_id}"

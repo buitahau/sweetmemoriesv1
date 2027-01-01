@@ -10,6 +10,7 @@
 ## Checklist
 
 - [ ] `e2e/admin-access/`: one test per scenario of US-admin-access-1 and US-admin-access-2. Scenario 2.3 calls only list and save (submit is in template-wizard 11)
+- [ ] Scenario 2.2: seed a Template and assert its name is absent from the 404 page; retarget 2.2 and 2.5 at `/admin/templates` (it is a 404 for every role until the template-list route lands, so task 02 asserts on `/admin` too)
 
 ## Verification
 
