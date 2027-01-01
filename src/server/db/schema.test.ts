@@ -15,6 +15,16 @@ describe('auth schema', () => {
     expect(names).toEqual(['user', 'session', 'account', 'verification'])
   })
 
+  it('adds user.role: not null, default user, user or admin only (TS enum)', () => {
+    const role = getTableConfig(schema.user).columns.find(
+      (c) => c.name === 'role',
+    )
+    expect(role?.notNull).toBe(true)
+    expect(role?.default).toBe('user')
+    expect(role?.enumValues).toEqual(['user', 'admin'])
+    expect(schema.USER_ROLES).toEqual(['user', 'admin'])
+  })
+
   it('makes user.email unique', () => {
     const email = getTableConfig(schema.user).columns.find(
       (c) => c.name === 'email',
@@ -34,7 +44,7 @@ describe('auth schema', () => {
   })
 })
 
-describe('first migration', () => {
+describe('migrations', () => {
   const dir = join(process.cwd(), 'drizzle')
   const sqlFiles = readdirSync(dir).filter((f) => f.endsWith('.sql'))
   const firstMigrationFiles = sqlFiles.filter((f) => f.startsWith('0000_'))
@@ -66,6 +76,17 @@ describe('first migration', () => {
     expect(journal.entries.some((e) => e.idx === 0)).toBe(true)
     expect(journal.entries.map((e) => `${e.tag}.sql`).sort()).toEqual(
       [...sqlFiles].sort(),
+    )
+  })
+
+  it('adds the role column in a second migration', () => {
+    const second = sqlFiles.filter((f) => f.startsWith('0001_'))
+    expect(second).toHaveLength(1)
+    expect(readFileSync(join(dir, second[0]), 'utf8')).toContain(
+      `ALTER TABLE "user" ADD COLUMN "role" text DEFAULT 'user' NOT NULL`,
+    )
+    expect(readFileSync(join(dir, second[0]), 'utf8')).toContain(
+      `CONSTRAINT "user_role_check" CHECK`,
     )
   })
 

@@ -111,6 +111,16 @@ describe('readAuthConfig', () => {
   })
 })
 
+describe('buildAuthOptions role', () => {
+  it('never accepts role from input and defaults to user', () => {
+    const options = buildAuthOptions(readAuthConfig(SECRET_ENV)!, testDb)
+    expect(options.user.additionalFields.role).toMatchObject({
+      input: false,
+      defaultValue: 'user',
+    })
+  })
+})
+
 describe('buildAuthOptions', () => {
   let options: ReturnType<typeof buildAuthOptions>
   beforeAll(() => {

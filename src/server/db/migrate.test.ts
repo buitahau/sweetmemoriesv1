@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 // Runs the real committed migration against an in-process Postgres (PGlite),
 // so we know Postgres actually accepts the SQL and that re-running is a no-op.
-describe('first migration on Postgres', () => {
+describe('migrations on Postgres', () => {
   const folder = join(process.cwd(), 'drizzle')
   let client: PGlite
   let db: ReturnType<typeof drizzle>
@@ -35,11 +35,47 @@ describe('first migration on Postgres', () => {
     ])
   })
 
-  it('is idempotent: a second run leaves exactly one applied migration', async () => {
+  it('is idempotent: a second run leaves exactly two applied migrations', async () => {
     const { rows } = await client.query(
       'select * from drizzle.__drizzle_migrations',
     )
-    expect(rows).toHaveLength(1)
+    expect(rows).toHaveLength(2)
+  })
+
+  it('defaults a new user to role user', async () => {
+    await client.query(
+      `insert into "user" (id, name, email) values ('u-role', 'R', 'role@example.com')`,
+    )
+    const { rows } = await client.query<{ role: string }>(
+      `select role from "user" where id = 'u-role'`,
+    )
+    expect(rows[0].role).toBe('user')
+  })
+
+  it('rejects a null role', async () => {
+    await expect(
+      client.query(
+        `insert into "user" (id, name, email, role) values ('u-null', 'N', 'null@example.com', null)`,
+      ),
+    ).rejects.toThrow()
+  })
+
+  it.each(['superuser', 'Admin', 'admn', ''])(
+    'rejects role %j at the database (user_role_check)',
+    async (role) => {
+      await expect(
+        client.query(
+          `insert into "user" (id, name, email, role) values ($1, 'X', $2, $3)`,
+          [`u-bad-${role}`, `bad-${role}@example.com`, role],
+        ),
+      ).rejects.toThrow(/user_role_check/)
+    },
+  )
+
+  it('accepts role admin', async () => {
+    await client.query(
+      `insert into "user" (id, name, email, role) values ('u-adm', 'A', 'adm@example.com', 'admin')`,
+    )
   })
 
   it('rejects a duplicate user email', async () => {
