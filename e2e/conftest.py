@@ -7,7 +7,7 @@ instead of each starting its own, which raised "Sync API inside the asyncio loop
 import os
 
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 from helpers import SeedRefused, delete_seeded_user, seed_signed_in_session
 
@@ -32,14 +32,30 @@ def browser(pw):
     b.close()
 
 
+_NO_SERVER_MARKERS = ("ECONNREFUSED", "ENOTFOUND", "ERR_CONNECTION_REFUSED", "ERR_NAME_NOT_RESOLVED")
+
+
 @pytest.fixture(scope="module")
-def auth_configured(pw):
+def server_up(pw):
+    """Skip as BLOCKED when nothing listens at E2E_BASE_URL. Timeouts and other errors still fail."""
+    req = pw.request.new_context()
+    try:
+        req.get(f"{BASE}/api/health")
+    except PlaywrightError as e:
+        msg = str(e)
+        if any(m in msg for m in _NO_SERVER_MARKERS):
+            pytest.skip(f"BLOCKED: no server at E2E_BASE_URL ({BASE}): {msg.splitlines()[0]}")
+        raise
+    finally:
+        req.dispose()
+
+
+@pytest.fixture(scope="module")
+def auth_configured(pw, server_up):
     """Skip as BLOCKED when the server has no auth config: every cookie then reads as signed out."""
     req = pw.request.new_context()
     try:
         status = req.get(f"{BASE}/api/auth/get-session").status
-    except Exception as e:  # connection refused, DNS failure, timeout
-        pytest.skip(f"BLOCKED: no server at E2E_BASE_URL ({BASE}): {str(e).splitlines()[0]}")
     finally:
         req.dispose()
     if status != 200:

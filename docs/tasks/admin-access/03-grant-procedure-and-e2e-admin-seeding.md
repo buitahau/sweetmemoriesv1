@@ -21,3 +21,5 @@
 ## Summary
 
 **Built:** `docs/infra/admin-role.md` (grant, revoke, list, local verification, e2e seeding) linked from `docs/infra/README.md`; `role="user"|"admin"` option on `helpers.seed_signed_in_session` (inserted with the User, validated before any I/O), used by the `seed` fixture in `e2e/conftest.py`. Guard unchanged. Tests: `e2e/admin-access/test_admin_access_seed_helper.py`. Smoke e2e is covered by `test_admin_access.py` 2.2 (user 404) and 2.4 (admin 200); it skips as BLOCKED without seed variables.
+
+**Review follow-up:** the two unchecked verification items still need a run by someone with a local or allow-listed Neon branch (`pnpm start`, `E2E_SEED_*`, then `pytest e2e/admin-access -rs -k '2_2 or 2_4 or 2_5'` and `docs/infra/admin-role.md` "Verify locally"). Record result and screenshot paths here. The developer environment has no database or seed variables, so this was not run. Spec gaps for the business-analyst: US-admin-access-1 has no failure or edge case (for example a revoked Admin reloading `/dashboard`); US-admin-access-2 has no edge case for an unknown `/admin/*` child opened by an Admin.
