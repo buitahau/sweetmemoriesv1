@@ -1,11 +1,13 @@
 # 03 Sign out
 
-**Status:** in-progress (manual check pending; the dev test closes it)
+**Status:** in progress
 **Side:** front-end
 **Size:** S
 **Dependencies:** [02](02-minimal-dashboard-page.md), [google-sign-in 04](../google-sign-in/04-better-auth-server-and-api-route.md)
 **Feature spec:** [dashboard-home](../../features/dashboard-home.md)
 **Mockup:** none
+
+Pending: the manual DevTools check and the seeded sign-out run need a human with a personal Neon branch (see Verification).
 
 ## Checklist
 

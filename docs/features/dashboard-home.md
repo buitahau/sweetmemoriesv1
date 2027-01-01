@@ -1,6 +1,6 @@
 # Feature: dashboard-home
 
-**Status:** in-progress
+**Status:** in progress
 **Side:** both
 - backend: the session guard on `/dashboard`, the loader that returns only the fields the page shows, no-store and noindex headers, and sign-out through Better Auth.
 - front-end: the minimal dashboard page and the Sign out button.

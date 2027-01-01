@@ -1,6 +1,6 @@
 # 02 Minimal dashboard page
 
-**Status:** done
+**Status:** in progress
 **Side:** front-end
 **Size:** S
 **Dependencies:** [01](01-protected-dashboard-route-and-loader.md)
