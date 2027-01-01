@@ -47,10 +47,15 @@ def _user_insert(conn):
 
 
 def _user_insert_role(conn):
-    """Behavior check, independent of SQL layout: 'role' is a column and the role is a bound param."""
+    """Return the param bound to the 'role' column; fails if column order and placeholder order disagree."""
     sql, params = _user_insert(conn)
-    assert '"role"' in sql.split("VALUES")[0] or "role" in sql.split("VALUES")[0]
-    return [p for p in params if p in ("user", "admin")]
+    head, _, values = sql.partition("VALUES")
+    cols = [c.strip().strip('"') for c in head[head.index("(") + 1 : head.rindex(")")].split(",")]
+    slots = [v.strip() for v in values.strip().strip("()").split(",")]
+    assert len(cols) == len(slots)
+    i = cols.index("role")
+    assert slots[i] == "%s"
+    return [params[slots[:i].count("%s")]]
 
 
 def test_default_role_is_user(fake_db):

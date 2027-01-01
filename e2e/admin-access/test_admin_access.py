@@ -1,7 +1,9 @@
 """US-admin-access-2.1, 2.2, 2.4, 2.5 (docs/features/admin-access.md), one test per scenario.
 
 Written for task 02 (docs/tasks/admin-access/02-admin-guard-and-layout-route.md): the `requireAdmin` guard and
-the /admin layout route. Scenario 2.3 (Template server functions) belongs to later tasks and the
+the /admin layout route. Task 03 (03-grant-procedure-and-e2e-admin-seeding.md) added the admin seeding used
+by 2.4 and 2.5 (`seed(role="admin")` inserts the role directly instead of calling `set_role`) and the
+`server_up` gate on 2.1. Scenario 2.3 (Template server functions) belongs to later tasks and the
 US-admin-access-1 scenarios to task 04; the full suite is task 05.
 
 Case list (ID, type, session, script):
