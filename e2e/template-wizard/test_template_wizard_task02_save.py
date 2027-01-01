@@ -106,11 +106,9 @@ def test_US_template_wizard_6_4_two_quick_saves_both_succeed(save_env):
 
 
 _BLOCKED = {
-    "1_1": "template-wizard 04 (Details page)", "1_2": "template-wizard 04", "1_3": "template-wizard 04",
-    "1_4": "template-wizard 04", "1_5": "template-wizard 04",
     "2_3": "template-wizard 05 (Wrapper field to type into)",
     "2_5": "template-wizard 05 (Wrapper page)",
-    "2_6": "template-wizard 04 (an editable field to make unsaved changes; task 04 e2e must replace this stub with a real test of the guard)", "2_11": "template-wizard 07 (reorder Blocks)",
+    "2_11": "template-wizard 07 (reorder Blocks)",
     "3_1": "template-wizard 05", "3_2": "template-wizard 05", "3_3": "template-wizard 05", "3_4": "template-wizard 05",
     "4_1": "template-wizard 07", "4_2": "template-wizard 07", "4_3": "template-wizard 07",
     "4_4": "template-wizard 06 (Block step)", "4_5": "template-wizard 07",
