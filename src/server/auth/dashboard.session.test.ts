@@ -123,10 +123,10 @@ describe('signed-in /dashboard with a real Better Auth session', () => {
     expect(session?.user.id).toBe(sam.userId)
   })
 
-  it('US-1.1 / US-1.2: returns { firstName: "Sam" } and marks the response no-store and noindex', async () => {
+  it('US-1.1 / US-1.2: returns { firstName: "Sam", isAdmin: false } and marks the response no-store and noindex', async () => {
     const sam = await seedUser('Sam Tester')
     const { data, headers } = await load(dashboardRequest(cookieFor(sam.token)))
-    expect(data).toEqual({ firstName: 'Sam' })
+    expect(data).toEqual({ firstName: 'Sam', isAdmin: false })
     expect(headers.get('Cache-Control')).toBe('no-store')
     expect(headers.get('X-Robots-Tag')).toBe('noindex')
   })
@@ -134,7 +134,7 @@ describe('signed-in /dashboard with a real Better Auth session', () => {
   it('T01_V1: the loader output carries the first name only (no email, full name, ids or token)', async () => {
     const sam = await seedUser(`Sam Tester${randomUUID().slice(0, 8)}`)
     const { data } = await load(dashboardRequest(cookieFor(sam.token)))
-    expect(Object.keys(data ?? {})).toEqual(['firstName'])
+    expect(Object.keys(data ?? {})).toEqual(['firstName', 'isAdmin'])
     const json = JSON.stringify(data)
     for (const leak of [
       sam.email,
@@ -151,7 +151,7 @@ describe('signed-in /dashboard with a real Better Auth session', () => {
     const sam = await seedUser('Sam Tester')
     const alex = await seedUser(`Alex Other${randomUUID().slice(0, 8)}`)
     const { data } = await load(dashboardRequest(cookieFor(sam.token)))
-    expect(data).toEqual({ firstName: 'Sam' })
+    expect(data).toEqual({ firstName: 'Sam', isAdmin: false })
     const json = JSON.stringify(data)
     for (const value of [
       'Alex',
@@ -167,7 +167,7 @@ describe('signed-in /dashboard with a real Better Auth session', () => {
   it('US-1.4: a User with no name gets a null firstName (the page shows "Hi there")', async () => {
     const nameless = await seedUser('')
     const { data } = await load(dashboardRequest(cookieFor(nameless.token)))
-    expect(data).toEqual({ firstName: null })
+    expect(data).toEqual({ firstName: null, isAdmin: false })
   })
 
   it('US-2.2: an expired session cookie returns null (redirect) and still sets no-store and noindex', async () => {

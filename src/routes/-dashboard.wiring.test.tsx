@@ -32,7 +32,7 @@ describe('/dashboard route wiring (real router, server fn mocked)', () => {
   beforeEach(() => getDashboard.mockReset())
 
   it('renders the greeting from the server fn data for a signed-in User', async () => {
-    getDashboard.mockResolvedValue({ firstName: 'Sam' })
+    getDashboard.mockResolvedValue({ firstName: 'Sam', isAdmin: false })
     const router = await loadDashboardRoute()
 
     expect(router._serverResult?.type).toBe('render')
@@ -40,18 +40,26 @@ describe('/dashboard route wiring (real router, server fn mocked)', () => {
     const match = router.state.matches.find((m) => m.routeId === '/dashboard')
     expect(match?.status).toBe('success')
     // The loader hands over the dashboard data itself, not the whole route context.
-    expect(match?.loaderData).toEqual({ firstName: 'Sam' })
+    expect(match?.loaderData).toEqual({ firstName: 'Sam', isAdmin: false })
 
     const html = renderToString(<RouterProvider router={router} />)
     expect(html).toMatch(/<h1[^>]*>Hi, Sam<\/h1>/)
     expect(html).toContain('Sign out')
+    expect(html).not.toContain('Templates')
     expect(html).toContain('<meta name="robots" content="noindex"/>')
     expect(html).toContain('<title>Dashboard | SweetMemories</title>')
     expect(getDashboard).toHaveBeenCalledTimes(1)
   })
 
+  it('renders the Templates link for an Admin', async () => {
+    getDashboard.mockResolvedValue({ firstName: 'Ada', isAdmin: true })
+    const router = await loadDashboardRoute()
+    const html = renderToString(<RouterProvider router={router} />)
+    expect(html).toMatch(/<a[^>]*href="\/admin\/templates"[^>]*>Templates<\/a>/)
+  })
+
   it('renders "Hi there" when the User has no first name', async () => {
-    getDashboard.mockResolvedValue({ firstName: null })
+    getDashboard.mockResolvedValue({ firstName: null, isAdmin: false })
     const router = await loadDashboardRoute()
     const html = renderToString(<RouterProvider router={router} />)
     expect(html).toMatch(/<h1[^>]*>Hi there<\/h1>/)

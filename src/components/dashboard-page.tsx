@@ -25,10 +25,12 @@ const defaultReload = () => window.location.reload()
 
 export function DashboardPage({
   firstName,
+  isAdmin = false,
   signOut = defaultSignOut,
   navigate = defaultNavigate,
   reload = defaultReload,
-}: DashboardData & {
+}: Omit<DashboardData, 'isAdmin'> & {
+  isAdmin?: boolean
   signOut?: SignOut
   navigate?: (to: string) => void
   reload?: () => void
@@ -62,6 +64,14 @@ export function DashboardPage({
         <h1 className="font-display text-[36px] font-bold leading-[1.05] tracking-tight md:text-5xl">
           {firstName ? `Hi, ${firstName}` : 'Hi there'}
         </h1>
+        {isAdmin ? (
+          <a
+            href="/admin/templates"
+            className={`text-link font-bold underline underline-offset-4 ${focus}`}
+          >
+            Templates
+          </a>
+        ) : null}
         <button
           type="button"
           aria-busy={view.loading}

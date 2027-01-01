@@ -1,7 +1,8 @@
+import { isAdminUser } from './admin'
 import { requireSession, type AuthSession } from './session'
 
-/** The only fields the dashboard page shows (Q-dashboard: minimal greeting, no photo). */
-export type DashboardData = { firstName: string | null }
+/** The only fields the dashboard page uses: greeting name and whether to show the Templates link (boolean only). */
+export type DashboardData = { firstName: string | null; isAdmin: boolean }
 
 /** First word of the Google display name ("Sam Tester" gives "Sam"); null when there is none. */
 export function firstNameFrom(name: unknown): string | null {
@@ -11,8 +12,11 @@ export function firstNameFrom(name: unknown): string | null {
 }
 
 /** Picks the allowed fields from a session; never email, ids or tokens. */
-export function toDashboardData(session: AuthSession): DashboardData {
-  return { firstName: firstNameFrom(session.user.name) }
+export function toDashboardData(
+  session: AuthSession,
+  isAdmin = false,
+): DashboardData {
+  return { firstName: firstNameFrom(session.user.name), isAdmin }
 }
 
 /**
@@ -34,5 +38,5 @@ export async function loadDashboard(
     if (error instanceof Response) return null
     throw error
   }
-  return toDashboardData(session)
+  return toDashboardData(session, await isAdminUser(session.user.id))
 }

@@ -7,42 +7,74 @@ import { DashboardPage } from './dashboard-page'
 // component is covered by src/routes/-dashboard.wiring.test.tsx.
 describe('DashboardPage', () => {
   it('greets the User by first name in the only h1', () => {
-    const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
+    const html = renderToStaticMarkup(
+      <DashboardPage firstName="Sam" isAdmin={false} />,
+    )
     expect(html).toMatch(/<h1[^>]*>Hi, Sam<\/h1>/)
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
   })
 
   it('renders one Sign out button', () => {
-    const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
+    const html = renderToStaticMarkup(
+      <DashboardPage firstName="Sam" isAdmin={false} />,
+    )
     expect(html.match(/<button[\s>]/g)).toHaveLength(1)
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>Sign out<\/button>/)
   })
 
   it('renders an enabled Sign out button and an empty status region on first render', () => {
-    const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
+    const html = renderToStaticMarkup(
+      <DashboardPage firstName="Sam" isAdmin={false} />,
+    )
     expect(html).not.toMatch(/<button[^>]*\sdisabled/)
     expect(html).toMatch(/<div[^>]*role="status"[^>]*><\/div>/)
   })
 
   it('uses the cream background and display font of the existing style', () => {
-    const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
+    const html = renderToStaticMarkup(
+      <DashboardPage firstName="Sam" isAdmin={false} />,
+    )
     expect(html).toContain('bg-cream')
     expect(html).toContain('font-display')
   })
 
   it('has a visible keyboard focus style on the button', () => {
-    const html = renderToStaticMarkup(<DashboardPage firstName="Sam" />)
+    const html = renderToStaticMarkup(
+      <DashboardPage firstName="Sam" isAdmin={false} />,
+    )
     expect(html).toContain('focus-visible:outline-3')
   })
 
+  it('renders a Templates link to /admin/templates for an Admin', () => {
+    const html = renderToStaticMarkup(
+      <DashboardPage firstName="Ada" isAdmin={true} />,
+    )
+    expect(html).toMatch(/<a[^>]*href="\/admin\/templates"[^>]*>Templates<\/a>/)
+  })
+
+  it.each([false, undefined])(
+    'has no Templates link in the markup when isAdmin is %s',
+    (isAdmin) => {
+      const html = renderToStaticMarkup(
+        <DashboardPage firstName="Sam" isAdmin={isAdmin} />,
+      )
+      expect(html).not.toContain('Templates')
+      expect(html).not.toContain('/admin')
+    },
+  )
+
   it('falls back to "Hi there" when there is no first name', () => {
-    const html = renderToStaticMarkup(<DashboardPage firstName={null} />)
+    const html = renderToStaticMarkup(
+      <DashboardPage firstName={null} isAdmin={false} />,
+    )
     expect(html).toMatch(/<h1[^>]*>Hi there<\/h1>/)
     expect(html).not.toContain('Hi, ')
   })
 
   it('falls back to "Hi there" for an empty first name', () => {
-    const html = renderToStaticMarkup(<DashboardPage firstName="" />)
+    const html = renderToStaticMarkup(
+      <DashboardPage firstName="" isAdmin={false} />,
+    )
     expect(html).toMatch(/<h1[^>]*>Hi there<\/h1>/)
   })
 

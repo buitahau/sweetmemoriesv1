@@ -1,6 +1,6 @@
 # 04 Templates link on dashboard
 
-**Status:** todo
+**Status:** done
 **Side:** front-end
 **Size:** S
 **Dependencies:** 02, [template-list 03](../template-list/03-templates-list-page.md)
@@ -9,10 +9,10 @@
 
 ## Checklist
 
-- [ ] The dashboard loader returns `isAdmin` (boolean only)
-- [ ] Render the "Templates" link when `isAdmin`
+- [x] The dashboard loader returns `isAdmin` (boolean only)
+- [x] Render the "Templates" link when `isAdmin`
 
 ## Verification
 
-- [ ] Vitest: link present for `true`, absent from the markup for `false`
-- [ ] Loader test asserts the exact returned keys
+- [x] Vitest: link present for `true`, absent from the markup for `false`
+- [x] Loader test asserts the exact returned keys
