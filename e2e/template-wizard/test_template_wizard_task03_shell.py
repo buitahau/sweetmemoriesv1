@@ -24,6 +24,7 @@ Run: E2E_BASE_URL=http://localhost:3000 .venv-e2e/bin/pytest e2e/template-wizard
 import os
 import pathlib
 import re
+import time
 import uuid
 from urllib.parse import urlparse
 
@@ -120,7 +121,13 @@ def test_US_template_wizard_2_4_submit_only_on_last_block_step(admin, templates)
         page = _open(admin, base + path, f"2_4_step{i}")
         expect(_btn(page, "Submit for review")).to_have_count(0)
         expect(_btn(page, "Next")).to_be_enabled()
+        expect(_btn(page, "Save")).to_be_visible()
+        expect(_btn(page, "Back")).to_be_visible()
+        if i > 0:
+            expect(_btn(page, "Back")).to_be_enabled()
     page = _open(admin, f"{base}/blocks/00000000-0000-4000-8000-000000000002", "2_4_last")
+    expect(_btn(page, "Back")).to_be_enabled()
+    expect(_btn(page, "Save")).to_be_visible()
     expect(_btn(page, "Submit for review")).to_be_visible()
     expect(_btn(page, "Next")).to_be_visible()
     expect(_btn(page, "Next")).to_be_disabled()
@@ -131,27 +138,34 @@ def test_US_template_wizard_2_7_keyboard_reaches_back_next_save(admin, templates
     """US-template-wizard-2.7 (happy, admin): Given keyboard-only use, When Ada tabs through a step, Then Back, Next and Save are reachable and have accessible names."""
     tid = _garden(templates)
     page = _open(admin, f"/admin/templates/{tid}/wrapper", "2_7_wrapper")
+    targets = {name: _btn(page, name) for name in ("Back", "Next", "Save")}
     reached = []
     for _ in range(25):
         page.keyboard.press("Tab")
-        name = page.evaluate("document.activeElement && (document.activeElement.innerText || '').trim()")
-        if name in ("Back", "Next", "Save") and name not in reached:
-            reached.append(name)
+        for name, loc in targets.items():
+            if name not in reached and loc.evaluate("el => el === document.activeElement"):
+                expect(loc).to_be_focused()  # focused element has this accessible name
+                reached.append(name)
         if len(reached) == 3:
             break
     _shot(page, "2_7_focus")
     assert reached == ["Back", "Next", "Save"], reached
 
 
-@pytest.mark.parametrize("case,path", [
-    ("2_8", "/admin/templates/7f3f0a52-1c3b-4a0e-9d6a-2b6f5c1d8e44/details"),
-    ("2_9", "/admin/templates/not-a-uuid/wrapper"),
-])
-def test_US_template_wizard_2_8_2_9_unknown_or_malformed_template_id_is_404(admin, case, path):
-    """US-template-wizard-2.8 and 2.9 (failure, admin): Given Ada opens /admin/templates/<random-unknown-uuid>/details or /admin/templates/not-a-uuid/wrapper, Then she sees the not-found page."""
-    page = _open(admin, path, f"{case}_not_found")
+def _assert_not_found(admin, path, shot):
+    page = _open(admin, path, shot)
     expect(page.get_by_role("heading", name="Page not found")).to_be_visible()
     expect(_btn(page, "Save")).to_have_count(0)
+
+
+def test_US_template_wizard_2_8_unknown_template_id_is_404(admin):
+    """US-template-wizard-2.8 (failure, admin): Given Ada opens /admin/templates/<random-unknown-uuid>/details, Then she sees the not-found page."""
+    _assert_not_found(admin, "/admin/templates/7f3f0a52-1c3b-4a0e-9d6a-2b6f5c1d8e44/details", "2_8_not_found")
+
+
+def test_US_template_wizard_2_9_malformed_template_id_is_404(admin):
+    """US-template-wizard-2.9 (failure, admin): Given Ada opens /admin/templates/not-a-uuid/wrapper, Then she sees the not-found page."""
+    _assert_not_found(admin, "/admin/templates/not-a-uuid/wrapper", "2_9_not_found")
 
 
 def test_US_template_wizard_2_10_unknown_block_id_is_404(admin, templates):
@@ -171,6 +185,8 @@ def test_US_template_wizard_4_6_no_blocks_shows_add_first_block_step(admin, temp
     _shot(page, "4_6_empty")
     expect(page.get_by_role("heading", level=1)).to_have_text("Add your first Block")
     expect(_btn(page, "Next")).to_be_disabled()
+    expect(_btn(page, "Back")).to_be_enabled()
+    expect(_btn(page, "Save")).to_be_visible()
     expect(_btn(page, "Submit for review")).to_have_count(0)
 
 
@@ -178,12 +194,17 @@ def test_US_template_wizard_6_1_stale_save_shows_conflict_with_reload(admin, tem
     """US-template-wizard-6.1 (failure, admin): Given a Template (2 Blocks) open in tab A, When another tab adds a Gallery Block and tab A saves, Then tab A shows "This template was changed elsewhere. Reload to get the latest version." with a Reload action, and the stored Template has 3 Blocks."""
     tid = _garden(templates)
     page = _open(admin, f"/admin/templates/{tid}/details", "6_1_open")
-    modify_template(BASE, tid, add_block_named="Extra Gallery")
+    seeded_name = template_row(BASE, tid)[0]
+    other_revision = modify_template(BASE, tid, add_block_named="Extra Gallery")
     _btn(page, "Save").click()
     expect(page.get_by_role("alert")).to_contain_text(CONFLICT)
     expect(page.get_by_role("alert").get_by_role("button", name="Reload")).to_be_visible()
     _shot(page, "6_1_conflict")
-    assert len(template_row(BASE, tid)[3]["blocks"]) == 3
+    row = template_row(BASE, tid)
+    assert len(row[3]["blocks"]) == 3
+    # The failed save wrote nothing: the other tab's revision and the old name stand.
+    # TODO(task 04): change the name in tab A before saving, so this proves the name was not overwritten.
+    assert (row[0], row[1]) == (seeded_name, other_revision)
 
 
 def test_US_template_wizard_6_2_reload_after_conflict_shows_latest_and_save_works(admin, templates):
@@ -222,20 +243,22 @@ def test_US_template_wizard_6_4_two_quick_saves_both_succeed(admin, templates):
     page = _open(admin, f"/admin/templates/{tid}/details", "6_4_open")
     before = template_row(BASE, tid)[1]
     _btn(page, "Save").click()
-    expect(page.get_by_role("status").filter(has_text="Saved")).to_be_visible()
     _btn(page, "Save").click()
-    expect(_btn(page, "Save")).to_be_enabled()
-    expect(page.get_by_role("status").filter(has_text="Saved")).to_be_visible()
-    expect(page.get_by_text("changed elsewhere")).to_have_count(0)
-    expect(_btn(page, "Save")).to_be_enabled()
-    page.wait_for_timeout(500)
+    _btn(page, "Save").click()
+    deadline = time.monotonic() + 15
+    while template_row(BASE, tid)[1] < before + 2 and time.monotonic() < deadline:
+        time.sleep(0.2)
     assert template_row(BASE, tid)[1] == before + 2
+    expect(page.get_by_role("status").filter(has_text="Saved")).to_be_visible()
+    expect(page.get_by_role("alert")).to_have_count(0)
+    expect(page.get_by_text("changed elsewhere")).to_have_count(0)
 
 
 @pytest.mark.parametrize("status", ["in_review", "approved"])
 def test_US_template_wizard_read_only_for_locked_templates(admin, templates, status):
     """Task 03 read-only mode (security, admin): Given a Template that is in review or approved, When Ada opens it, Then Save is disabled, there is no Submit for review, and Back and Next still navigate."""
     tid = _garden(templates, status=status)
+    revision = template_row(BASE, tid)[1]
     page = _open(admin, f"/admin/templates/{tid}/wrapper", f"ro_{status}")
     expect(_btn(page, "Save")).to_be_disabled()
     expect(_btn(page, "Submit for review")).to_have_count(0)
@@ -243,4 +266,5 @@ def test_US_template_wizard_read_only_for_locked_templates(admin, templates, sta
     page.wait_for_url(re.compile(rf"/admin/templates/{tid}/blocks/{BLOCK_1}$"))
     _btn(page, "Back").click()
     page.wait_for_url(re.compile(rf"/admin/templates/{tid}/wrapper$"))
-    assert template_row(BASE, tid)[2] == status
+    row = template_row(BASE, tid)
+    assert (row[1], row[2]) == (revision, status)  # navigating wrote nothing
