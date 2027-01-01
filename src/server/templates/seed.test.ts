@@ -185,6 +185,15 @@ describe('seedTemplate', () => {
 })
 
 describe('buildSeedContent', () => {
+  it('rejects an unknown block type at runtime', () => {
+    expect(() =>
+      buildSeedContent({
+        blockCount: 1,
+        blockTypes: ['bogus' as never],
+      }),
+    ).toThrow(RangeError)
+  })
+
   it('matches the golden fixture shared with the Python seeder', () => {
     const golden = JSON.parse(
       readFileSync(join(__dirname, 'seed.golden.json'), 'utf8'),

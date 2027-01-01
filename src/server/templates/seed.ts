@@ -11,7 +11,7 @@ import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import { template, TEMPLATE_STATUSES } from '../db/schema/template'
 import type { TemplateStatus } from '../db/schema/template'
 import type { BlockType, ValidDefinition } from './definition'
-import { MAX_BLOCKS } from './definition'
+import { BLOCK_TYPES, MAX_BLOCKS } from './definition'
 
 export type SeedTemplateInput = {
   name: string
@@ -99,6 +99,11 @@ export function buildSeedContent(
       scriptErrorOnBlock >= blockCount)
   ) {
     throw new RangeError('scriptErrorOnBlock must be a Block index')
+  }
+  for (const type of blockTypes ?? []) {
+    if (!(BLOCK_TYPES as readonly string[]).includes(type)) {
+      throw new RangeError(`unknown block type ${JSON.stringify(type)}`)
+    }
   }
   const blocks = Array.from({ length: blockCount }, (_, i) => {
     const type = blockTypes?.[i] ?? 'text'

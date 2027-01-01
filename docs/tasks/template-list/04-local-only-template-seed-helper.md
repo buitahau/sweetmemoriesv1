@@ -21,6 +21,7 @@
 - The TypeScript guard matches `check_seed_allowed`: local host, or a Neon host whose endpoint id equals the allow-listed endpoint the caller passes in (the value of `E2E_SEED_NEON_ENDPOINT`).
 - `SEED_SCRIPT_ERROR` is a placeholder until the ADR 0015 script checker lands; it must then match the checker's real output.
 
+## Verification
 
 - [x] Unit tests: it refuses a non-local database URL; it creates one Template per status with the requested Block count; seeded definitions pass the validator; `updatedAt` ordering is honoured
 

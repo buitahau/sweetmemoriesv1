@@ -147,13 +147,17 @@ def test_US_template_list_1_4_hostile_name_is_escaped(admin, templates):
     ctx = admin[1]
     page = ctx.new_page()
     dialogs = []
+    page_errors = []
+    page.on("pageerror", lambda e: page_errors.append(str(e)))
     page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
     page.goto(f"{BASE}/admin/templates", wait_until="networkidle")
+    # Grace period after networkidle so an onerror handler from the injected <img> has time to fire.
     page.wait_for_timeout(500)
     _shot(page, "1_4_hostile_name")
     expect(page.get_by_role("rowheader", name=hostile, exact=True)).to_be_visible()
     expect(page.locator("main img")).to_have_count(0)
     assert dialogs == []
+    assert page_errors == []
 
 
 def test_US_template_list_2_1_new_template_opens_empty_details(admin, templates):
