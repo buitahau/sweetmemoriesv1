@@ -1,6 +1,6 @@
 # 05 E2E admin-access
 
-**Status:** todo
+**Status:** in progress
 **Side:** front-end
 **Size:** S
 **Dependencies:** 03, 04, [template-list 02](../template-list/02-list-templates-server-function.md), [template-wizard 02](../template-wizard/02-save-draft-server-function-with-revision-concurrency.md)
