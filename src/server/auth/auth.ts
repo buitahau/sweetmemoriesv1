@@ -27,6 +27,17 @@ export function buildAuthOptions(
         disableDefaultScope: true,
       },
     },
+    // `role` is read back on the session user but can never be set from input (ADR 0010).
+    user: {
+      additionalFields: {
+        role: {
+          type: 'string' as const,
+          required: false,
+          defaultValue: 'user',
+          input: false,
+        },
+      },
+    },
     advanced: {
       crossSubDomainCookies: { enabled: false },
       useSecureCookies: config.baseURL.startsWith('https://'),

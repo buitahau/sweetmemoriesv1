@@ -35,11 +35,29 @@ describe('first migration on Postgres', () => {
     ])
   })
 
-  it('is idempotent: a second run leaves exactly one applied migration', async () => {
+  it('is idempotent: a second run leaves exactly two applied migrations', async () => {
     const { rows } = await client.query(
       'select * from drizzle.__drizzle_migrations',
     )
-    expect(rows).toHaveLength(1)
+    expect(rows).toHaveLength(2)
+  })
+
+  it('defaults a new user to role user', async () => {
+    await client.query(
+      `insert into "user" (id, name, email) values ('u-role', 'R', 'role@example.com')`,
+    )
+    const { rows } = await client.query<{ role: string }>(
+      `select role from "user" where id = 'u-role'`,
+    )
+    expect(rows[0].role).toBe('user')
+  })
+
+  it('rejects a null role', async () => {
+    await expect(
+      client.query(
+        `insert into "user" (id, name, email, role) values ('u-null', 'N', 'null@example.com', null)`,
+      ),
+    ).rejects.toThrow()
   })
 
   it('rejects a duplicate user email', async () => {

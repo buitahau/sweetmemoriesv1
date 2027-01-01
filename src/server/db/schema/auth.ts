@@ -4,12 +4,17 @@ import { boolean, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 // match what `@better-auth/cli generate` emits for the Drizzle adapter.
 // The `user` table is the domain User (a person who signs in with Google).
 
+export const USER_ROLES = ['user', 'admin'] as const
+export type UserRole = (typeof USER_ROLES)[number]
+
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   email: text('email').notNull().unique(),
   emailVerified: boolean('email_verified').default(false).notNull(),
   image: text('image'),
+  // 'user' by default; 'admin' is granted only by SQL (ADR 0010), never from input.
+  role: text('role', { enum: USER_ROLES }).default('user').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at')
     .defaultNow()

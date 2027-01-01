@@ -8,6 +8,13 @@
       "when": 1794986194571,
       "tag": "0000_absent_masked_marvel",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798791972415,
+      "tag": "0001_fearless_jamie_braddock",
+      "breakpoints": true
     }
   ]
 }
