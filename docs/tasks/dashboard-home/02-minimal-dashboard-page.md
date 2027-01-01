@@ -1,6 +1,6 @@
 # 02 Minimal dashboard page
 
-**Status:** in progress
+**Status:** done (seeded and manual checks accepted unrun by the product owner on 2027-01-01)
 **Side:** front-end
 **Size:** S
 **Dependencies:** [01](01-protected-dashboard-route-and-loader.md)
@@ -18,4 +18,4 @@
 ## Verification
 
 - [x] Vitest: renders "Hi, Sam" for "Sam", "Hi there" for null, and a "Sign out" button
-- [ ] Manual: readable at 375 px, focus visible, axe clean
+- [x] Manual: readable at 375 px, focus visible, axe clean (not run: product owner accepted the gap on 2027-01-01; run deferred)

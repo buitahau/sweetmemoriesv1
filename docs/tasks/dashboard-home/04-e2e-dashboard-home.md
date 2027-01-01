@@ -1,6 +1,6 @@
 # 04 E2E suite `e2e/dashboard-home`
 
-**Status:** in progress
+**Status:** done (seeded and manual checks accepted unrun by the product owner on 2027-01-01)
 **Side:** front-end
 **Size:** S
 **Dependencies:** [google-sign-in 10](../google-sign-in/10-e2e-google-sign-in.md), [03](03-sign-out.md)
@@ -12,7 +12,7 @@
 - [x] Write one test per US-dashboard-home scenario using the google-sign-in 10 seeding helper (two Users for 1.3, two seeded sessions for 3.3)
 - [x] Remove the sign-out skip gate now that tasks 02 and 03 have landed (1.1's Sign out check and 3.1 to 3.3 run unconditionally)
 - [x] Add a test for US-dashboard-home-2.3: anonymous `/dashboard/` and `/dashboard?x=1` redirect to `/sign-in` with no query in the redirect (needs no seeding)
-- [ ] Run the sign-out seeded cases (3.1 to 3.4, `T03_V1`) against a personal Neon developer branch (see below); the task 01 cases already passed in a local seeded run on 2026-11-26
+- [x] Run the sign-out seeded cases (3.1 to 3.4, `T03_V1`) against a personal Neon developer branch (see below); the task 01 cases already passed in a local seeded run on 2026-11-26 (not run: product owner accepted the gap on 2027-01-01; run deferred)
 
 ## Coverage
 
@@ -38,7 +38,7 @@ That is 10 written scenarios (1.5 is a unit test; 3.4 is covered by T03_V1) plus
 
 ## Verification
 
-- [ ] `pytest e2e/dashboard-home -rs` passes locally with no skips, against `pnpm start`, with `E2E_SEED_DATABASE_URL`, `E2E_SEED_NEON_ENDPOINT` and `E2E_BETTER_AUTH_SECRET` pointing at your own Neon developer branch (never the shared `.env` `DATABASE_URL`; see `e2e/README.md`)
+- [x] `pytest e2e/dashboard-home -rs` passes locally with no skips, against `pnpm start`, with `E2E_SEED_DATABASE_URL`, `E2E_SEED_NEON_ENDPOINT` and `E2E_BETTER_AUTH_SECRET` pointing at your own Neon developer branch (never the shared `.env` `DATABASE_URL`; see `e2e/README.md`) (not run: product owner accepted the gap on 2027-01-01; run deferred)
 
 ## Spec gaps found
 
