@@ -84,16 +84,16 @@ def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, bro
     assert urlparse(page2.url).path == "/admin"
 
 
-def test_US_admin_access_2_2b_seeded_template_name_absent_from_not_found(auth_configured):
-    """US-admin-access-2.2b (security, session: user): a seeded Template name must not appear on the 404 page."""
-    pytest.skip("BLOCKED: no Template table, seed helper or server function yet (template-list 01/02/04); "
-                "seed a Template, open /admin/templates and /admin as role user, assert its name is absent from page.content()")
+@pytest.mark.skip(reason="BLOCKED: no Template table, seed helper or server function yet (template-list 01/02/04); "
+                         "seed a Template, open /admin/templates and /admin as role user, assert its name is absent from page.content()")
+def test_US_admin_access_2_2b_seeded_template_name_absent_from_not_found():
+    """US-admin-access-2.2b (temporary split of 2.2; fold into 2.2 when the dependencies land): a seeded Template name must not appear on the 404 page."""
 
 
-def test_US_admin_access_2_3_non_admin_server_functions_are_forbidden(auth_configured):
+@pytest.mark.skip(reason="BLOCKED: the list and save Template server functions do not exist yet "
+                         "(template-list 02, template-wizard 02); submit is covered by US-template-wizard-5.7")
+def test_US_admin_access_2_3_non_admin_server_functions_are_forbidden():
     """US-admin-access-2.3 (security, session: user): Sam calling the list and save Template server functions gets forbidden and the database is unchanged."""
-    pytest.skip("BLOCKED: the list and save Template server functions do not exist yet "
-                "(template-list 02, template-wizard 02); submit is covered by US-template-wizard-5.7")
 
 
 def test_US_admin_access_2_4_admin_gets_200_no_store_noindex(auth_configured, seed, browser_with):
@@ -120,4 +120,3 @@ def test_US_admin_access_2_5_revoked_role_mid_session_gives_not_found(auth_confi
     _assert_not_found(page2, resp2)
     page3, resp3 = _open(ctx, "/admin", "2_5_after_revoke_admin")  # exists today; 200 before the revoke
     _assert_not_found(page3, resp3)
-

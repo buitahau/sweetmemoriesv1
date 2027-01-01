@@ -3,7 +3,7 @@
 **Status:** blocked (waiting on template-list 01/02/04 and template-wizard 02; 2.2b and 2.3 are BLOCKED tests, not real assertions)
 **Side:** front-end
 **Size:** S
-**Dependencies:** 03, 04, [template-list 02](../template-list/02-list-templates-server-function.md), [template-wizard 02](../template-wizard/02-save-draft-server-function-with-revision-concurrency.md)
+**Dependencies:** 03, 04, template-list 01, [template-list 02](../template-list/02-list-templates-server-function.md), template-list 04, [template-wizard 02](../template-wizard/02-save-draft-server-function-with-revision-concurrency.md)
 **Feature spec:** [admin-access](../../features/admin-access.md)
 **Mockup:** none
 
