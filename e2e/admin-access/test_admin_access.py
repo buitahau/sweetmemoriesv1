@@ -3,32 +3,33 @@
 Written for task 02 (docs/tasks/admin-access/02-admin-guard-and-layout-route.md): the `requireAdmin` guard and
 the /admin layout route. Task 03 added the admin seeding used by 2.4 and 2.5 and the `server_up` gate on 2.1.
 The US-admin-access-1 scenarios are in test_admin_access_task04_dashboard_link.py (task 04). Task 05 is BLOCKED
-on template-list 01/02/04 and template-wizard 02 (see its status), so the Template-dependent checks are
+on template-wizard 02 (see its status), so the Template-dependent checks are
 explicit BLOCKED tests, not silent passes.
 
 Case list (ID, type, session, script):
     2.1  security  public  anonymous /admin and /admin/templates redirect to /sign-in
     2.2  security  user    role user gets 404 on /admin/templates and on /admin
-    2.3  security  user    BLOCKED: list (no caller until template-list 03) and save (template-wizard 02) Template server functions are forbidden, database unchanged
+    2.3 (list)  security  user  non-admin GET to the list server function gets 403 and no Template data
+    2.3 (save)  security  user  BLOCKED on template-wizard 02 (the save server function does not exist yet)
     2.4  happy     admin   admin gets 200, Cache-Control no-store, robots noindex
     2.5  security  admin   role revoked mid-session gives 404 on /admin/templates and on /admin
-Coverage gaps: the Template-name check of 2.2 (fold into test 2.2) and 2.3 are BLOCKED until the dependencies above land; no edge case for an unknown
-/admin/* child as admin; /admin/templates does not exist yet (404 for every role), so 2.2 and 2.5 also assert on
-/admin, which the same layout beforeLoad guards. Retarget them to /admin/templates only when that route lands.
+Coverage gaps: 2.3 is BLOCKED until template-wizard 02 lands; no edge case for an unknown /admin/* child as admin.
+2.2 and 2.5 also assert on /admin, which the same layout beforeLoad guards.
 
-Signed-in scenarios skip as BLOCKED without the seed variables (e2e/README.md). Run against a local server:
+Signed-in scenarios skip as BLOCKED without the seed variables (e2e/README.md). 2.3 (list) needs the built Worker
+(`pnpm build && pnpm start`): under `pnpm dev` the server function ids are not hex, so it skips as BLOCKED. Run against a local server:
     E2E_BASE_URL=http://localhost:3000 .venv-e2e/bin/pytest e2e/admin-access -rs
 Screenshots go to e2e/admin-access/screenshots (git-ignored by e2e/*/screenshots/).
 """
 import os
 import pathlib
 import re
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import pytest
 from playwright.sync_api import expect
 
-from helpers import set_role
+from helpers import SeedRefused, delete_seeded_templates, seed_template, set_role
 
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:3000").rstrip("/")
 SHOTS = pathlib.Path(__file__).parent / "screenshots"
@@ -74,25 +75,30 @@ def test_US_admin_access_2_1_anonymous_is_redirected_to_sign_in(pw, server_up, b
 def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, browser_with):
     """US-admin-access-2.2 (security, session: user): signed-in Sam (role user) opening /admin/templates gets 404 and no Template names."""
     sam = seed(role="user", name="Sam Tester")
-    page, resp = _open(browser_with(sam), "/admin/templates", "2_2_sam_admin_templates")
-    _assert_not_found(page, resp)
-    assert urlparse(page.url).path == "/admin/templates"
-    # TODO(blocked on template-list 01/04): seed a Template and assert its name is absent from page.content().
-    # /admin/templates is a 404 for every role until the template-list route lands, so also check /admin,
-    # which exists and is guarded by the same layout beforeLoad: the test then fails if the guard breaks.
-    page2, resp2 = _open(browser_with(sam), "/admin", "2_2_sam_admin")
-    _assert_not_found(page2, resp2)
-    assert urlparse(page2.url).path == "/admin"
+    name = "Secret Garden Party"
+    try:
+        seed_template(BASE, sam["user_id"], name)
+    except SeedRefused as e:
+        pytest.skip(f"BLOCKED: {e}")
+    try:
+        page, resp = _open(browser_with(sam), "/admin/templates", "2_2_sam_admin_templates")
+        _assert_not_found(page, resp)
+        assert urlparse(page.url).path == "/admin/templates"
+        assert name not in page.content()
+        # /admin is guarded by the same layout beforeLoad: the test fails if the guard breaks.
+        page2, resp2 = _open(browser_with(sam), "/admin", "2_2_sam_admin")
+        _assert_not_found(page2, resp2)
+        assert urlparse(page2.url).path == "/admin"
+    finally:
+        delete_seeded_templates(BASE, [sam["user_id"]])
 
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
-_BLOCKERS = ["template-list/01-template-table-and-migration.md", "template-list/02-list-templates-server-function.md",
-             "template-list/04-local-only-template-seed-helper.md",
-             "template-wizard/02-save-draft-server-function-with-revision-concurrency.md"]
+_BLOCKERS = ["template-wizard/02-save-draft-server-function-with-revision-concurrency.md"]
 
 
 def _blockers_landed():
-    """True once every dependency task is done; then the BLOCKED tests below must be written."""
+    """True once every dependency task is done; then the BLOCKED save test below must be written."""
     for rel in _BLOCKERS:
         text = (_ROOT / "docs" / "tasks" / rel).read_text()
         if not re.search(r"^\*\*Status:\*\*\s*done", text, re.M):
@@ -101,17 +107,70 @@ def _blockers_landed():
 
 
 def test_admin_access_blockers_tripwire():
-    """Tripwire: fails when all four dependency tasks are `done`, so the BLOCKED 2.3 test and the 2.2 Template-name check get written."""
+    """Tripwire: fails when template-wizard 02 is `done`, so the save half of US-admin-access-2.3 gets written."""
     assert not _blockers_landed(), (
-        "template-list 01/02/04 and template-wizard 02 are all done: write the real US-admin-access-2.3 test "
-        "and add the seeded Template-name check to US-admin-access-2.2, then remove this tripwire")
+        "template-wizard 02 is done: add the save Template server function check to US-admin-access-2.3, "
+        "then remove this tripwire")
 
 
-@pytest.mark.skip(reason="BLOCKED: the list server function exists (template-list 02, unit-tested) but no route calls it until "
-                         "template-list 03 wires it into the /admin/templates loader, and the save server function "
-                         "does not exist yet (template-wizard 02); submit is covered by US-template-wizard-5.7")
-def test_US_admin_access_2_3_non_admin_server_functions_are_forbidden():
-    """US-admin-access-2.3 (security, session: user): Sam calling the list and save Template server functions gets forbidden and the database is unchanged."""
+_HEX_ID = re.compile(r"[`\"']([a-f0-9]{64})[`\"']")
+_ASSET = re.compile(r"(?:\.{0,2}/(?:assets/)?)?[A-Za-z0-9_.]+-[A-Za-z0-9_-]{6,}\.js")
+_MAX_CHUNKS = 40
+
+
+def _server_fn_ids(request_ctx):
+    """(ids, is_dev_server, chunks_seen, cap_reached): server function ids in the public client bundle."""
+    html = request_ctx.get(f"{BASE}/").text()
+    is_dev = "/@vite/client" in html or "/@id/" in html
+    seen, ids = set(), set()
+    queue = [urljoin(f"{BASE}/", m) for m in re.findall(r'(?:src|href)="([^"]+\.js)"', html)]
+    while queue and len(seen) < _MAX_CHUNKS:
+        url = queue.pop(0)
+        if url in seen or urlparse(url).netloc != urlparse(BASE).netloc:
+            continue
+        seen.add(url)
+        r = request_ctx.get(url)
+        if not r.ok:
+            continue
+        body = r.text()
+        ids.update(_HEX_ID.findall(body))
+        queue.extend(urljoin(url, m) for m in _ASSET.findall(body))
+    return sorted(ids), is_dev, len(seen), bool(queue)
+
+
+def test_US_admin_access_2_3_non_admin_list_server_function_is_forbidden(auth_configured, seed, browser_with):
+    """US-admin-access-2.3 (security, session: user), list half: Sam calling the list Template server function directly gets 403 and no Template data. The save half is BLOCKED on template-wizard 02."""
+    sam = seed(role="user", name="Sam Tester")
+    ada = seed(role="admin", name="Ada Admin")
+    name = "Secret Garden Party"
+    try:
+        seed_template(BASE, ada["user_id"], name)
+    except SeedRefused as e:
+        pytest.skip(f"BLOCKED: {e}")
+    try:
+        ada_req, sam_req = browser_with(ada).request, browser_with(sam).request
+        ids, is_dev, n_chunks, capped = _server_fn_ids(sam_req)
+        if not ids and is_dev:
+            pytest.skip("BLOCKED: Vite dev server detected; its server function ids are not hex (run against pnpm start)")
+        assert ids, (f"no server function ids found in {n_chunks} chunks of the built bundle: "
+                     "the id format or the crawl changed, so this security check cannot run")
+        # Identify the list function: the one that returns the seeded Template name to an admin.
+        list_ids = [i for i in ids if name in ada_req.get(f"{BASE}/_serverFn/{i}").text()]
+        assert list_ids, ("the list Template server function was not found: the admin call never returned the seeded name"
+                          + (f" (crawl cap of {_MAX_CHUNKS} chunks reached, some chunks were not read)" if capped else ""))
+        for fn_id in list_ids:
+            r = sam_req.get(f"{BASE}/_serverFn/{fn_id}")
+            assert r.status == 403, f"non-admin got {r.status}, expected 403"
+            assert name not in r.text()
+            assert "updatedAt" not in r.text() and "blockCount" not in r.text()
+    finally:
+        delete_seeded_templates(BASE, [ada["user_id"]])
+
+
+@pytest.mark.skip(reason="BLOCKED: the save server function does not exist yet (template-wizard 02); "
+                         "the list half of US-admin-access-2.3 is tested above and submit is covered by US-template-wizard-5.7")
+def test_US_admin_access_2_3_non_admin_save_server_function_is_forbidden():
+    """US-admin-access-2.3 (security, session: user), save half: Sam calling the save Template server function gets forbidden and the database is unchanged."""
 
 
 def test_US_admin_access_2_4_admin_gets_200_no_store_noindex(auth_configured, seed, browser_with):
