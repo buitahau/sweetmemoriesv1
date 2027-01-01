@@ -86,28 +86,32 @@ def _dec(node):
     return node.get("s")
 
 
+class ServerFnError(Exception):
+    """The server function threw: the response carried an `error` key instead of `result`."""
+
+
 def decode_result(text):
-    """The handler's return object from a server function response body, or None if it is not a seroval object."""
+    """The handler's return value from a server function response body.
+
+    Start serializes the whole envelope `{result: <return value>}` (or `{error: <thrown value>}` when the handler
+    threw) as one seroval object, so unwrap `result` from the root. Returns None if the body is not that envelope;
+    raises ServerFnError on an `error` envelope.
+    """
     try:
-        root = json.loads(text)
+        root = _dec(json.loads(text))
     except ValueError:
         return None
-    stack = [root]
-    while stack:
-        n = stack.pop()
-        if isinstance(n, dict):
-            if n.get("t") == 10 and "p" in n:
-                out = _dec(n)
-                if isinstance(out, dict):
-                    return out
-            stack.extend(n.values())
-        elif isinstance(n, list):
-            stack.extend(n)
-    return None
+    if not isinstance(root, dict):
+        return None
+    if "error" in root:
+        raise ServerFnError(root["error"])
+    return root.get("result")
 
 
-def save_payload(name, **extra):
-    definition, _ = build_seed_content(0)
+def save_payload(name, definition=None, **extra):
+    """Seroval body of a save call; definition defaults to the 0-Block seed definition."""
+    if definition is None:
+        definition, _ = build_seed_content(0)
     return seroval_tree({"data": {"name": name, "description": "", "definition": definition, **extra}})
 
 
@@ -124,12 +128,20 @@ def is_create_result(result):
 
 def find_save_fn_ids(admin_req, base, ids, name="E2E Save Probe"):
     """Ids of the save Template function: POST-only (a GET is not 2xx) and answers a create with id + revision 0."""
+    # Review this probe whenever a second POST server function with side effects is added (today only
+    # saveTemplateDraftFn is POST): the probe POSTs a create Template payload to every POST-only id.
     found = []
     for fn_id in ids:
         if admin_req.get(f"{base}/_serverFn/{fn_id}", headers=same_origin(base)).ok:
             continue  # a read function: never POST to it
         r = post_fn(admin_req, base, fn_id, save_payload(name))
-        if r.ok and is_create_result(decode_result(r.text())):
+        if not r.ok:
+            continue
+        try:
+            result = decode_result(r.text())
+        except ServerFnError:
+            continue
+        if is_create_result(result):
             found.append(fn_id)
     return found
 

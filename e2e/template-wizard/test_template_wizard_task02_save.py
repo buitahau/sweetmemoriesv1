@@ -18,7 +18,7 @@ import pathlib
 
 import pytest
 
-from helpers import SeedRefused, delete_seeded_templates, seed_template, template_row
+from helpers import SeedRefused, build_seed_content, delete_seeded_templates, seed_template, template_row
 from server_fn import (decode_result, find_save_fn_ids, post_fn, save_fn_referenced, save_payload,
                        server_fn_ids)
 
@@ -53,8 +53,8 @@ def _seed(user_id, name, **kw):
         pytest.skip(f"BLOCKED: {e}")
 
 
-def _save(req, fn_id, name, **extra):
-    r = post_fn(req, BASE, fn_id, save_payload(name, **extra))
+def _save(req, fn_id, name, definition=None, **extra):
+    r = post_fn(req, BASE, fn_id, save_payload(name, definition, **extra))
     assert r.ok, f"save answered {r.status}"
     return decode_result(r.text())
 
@@ -73,12 +73,14 @@ def test_US_template_wizard_6_1_stale_revision_gives_conflict(save_env):
     """US-template-wizard-6.1 (failure, session: admin), server half: tab A saves with a stale revision and gets conflict; the stored Template keeps tab B's change. The UI message is BLOCKED on template-wizard 04."""
     req, fn_id, ada = save_env
     tid = _seed(ada, "Garden Party", block_count=2)
-    tab_b = _save(req, fn_id, "Garden Party", id=tid, expectedRevision=0)  # tab B saved first
+    three_blocks, _ = build_seed_content(3, ["text", "text", "gallery"])  # the 2 seeded Blocks plus a Gallery Block
+    tab_b = _save(req, fn_id, "Garden Party", three_blocks, id=tid, expectedRevision=0)  # tab B saved first
     assert tab_b["ok"] is True and tab_b["revision"] == 1
     stored = template_row(BASE, tid)
     tab_a = _save(req, fn_id, "Tab A Name", id=tid, expectedRevision=0)  # tab A still holds revision 0
     assert tab_a == {"ok": False, "error": "conflict"}
-    assert template_row(BASE, tid) == stored and stored[0] == "Garden Party"
+    assert template_row(BASE, tid) == stored
+    assert stored[0] == "Garden Party" and len(stored[3]["blocks"]) == 3
 
 
 def test_US_template_wizard_6_3_save_after_submit_elsewhere_gives_not_editable(save_env):
