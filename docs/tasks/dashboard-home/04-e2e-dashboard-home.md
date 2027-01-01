@@ -48,6 +48,8 @@ Answered in [dashboard-home-feature](../../decisions/dashboard-home-feature.md) 
 
 2027-01-01, `pnpm build && pnpm start`, `pytest e2e/dashboard-home -q -rs`: 9 passed (5 offline seed-helper tests, 2.1, 2.2[forged], 2.3 x2), 11 skipped as BLOCKED (no `E2E_SEED_*` values). Every scenario now has a test; the seeded ones still need a human run.
 
+2027-01-01, tester run against dev (`E2E_BASE_URL` = the dev URL, headed Chromium): `pytest e2e/dashboard-home -rs` gives 9 passed, 11 skipped as BLOCKED (dev is not a local address, so seeding is refused by design, ADR 0009). The anonymous and forged-cookie cases passed on dev. Task 01's signed-in checks (1.1 to 1.4, `T01_V1`, 2.2 expired) were settled by the 2026-11-26 local seeded run recorded in [task 01](01-protected-dashboard-route-and-loader.md), so they are not re-counted here. Still open in this task: 3.1 to 3.4, `T03_V1` and the 1.1 Sign out check, which need a seeded run.
+
 2026-12-30, `pnpm build && pnpm start`, `pytest e2e/dashboard-home -q -rs`: 7 passed (5 offline seed-helper tests, 2.1, 2.2[forged]), 11 skipped as BLOCKED (no `E2E_SEED_*` values or personal Neon branch in this environment; the shared `DATABASE_URL` must not be used). Verification stays open until a human runs the seeded cases.
 
 2026-12-30 (Node v24.22.2): `pnpm test`, `pnpm lint`, `pnpm typecheck` and `pnpm build` pass. Re-run after review fixes on Node v22.23.5 (unit tests, lint, build only).
