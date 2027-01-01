@@ -294,6 +294,14 @@ def template_row(base_url, template_id):
                             (template_id,)).fetchone()
 
 
+def templates_by_creator(base_url, created_by):
+    """(id, name, status) of every Template created by one seeded User, oldest first (same seed guard)."""
+    database_url, _ = _seed_config(base_url)
+    with _psycopg().connect(database_url, autocommit=True) as conn:
+        return conn.execute("SELECT id, name, status FROM template WHERE created_by = %s ORDER BY created_at",
+                            (created_by,)).fetchall()
+
+
 def modify_template(base_url, template_id, status=None, add_block_named=None, rename_blocks=None):
     """Change a seeded Template the way another tab would: bump its revision and optionally set its status,
     append a Block or rename Blocks (list of names in order). Returns the new revision."""

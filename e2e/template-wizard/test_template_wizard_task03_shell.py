@@ -2,7 +2,7 @@
 routing: docs/tasks/template-wizard/03-wizard-shell-and-routing.md), one test per scenario.
 
 Case list (ID, type, session, script). The step pages are placeholders until tasks 04 to 07, so scenarios that need a
-form field (1.x, 2.3, 2.5, 2.6, 3.x), reorder (2.11) or Submit (5.x) stay BLOCKED stubs in
+form field (1.x, 2.3, 2.5, 2.6, 3.x), reorder (2.11) or Submit (5.x) are covered in test_template_wizard_task04_details.py (1.x, 2.6) or stay BLOCKED stubs in
 test_template_wizard_task02_save.py, each naming the task it waits for.
     2.1  happy     admin  step indicator "Details, Wrapper, Block 1 · Hero, Block 2 · Gallery", Back disabled, Next and Save visible
     2.2  happy     admin  Next on Wrapper opens the first Block step
