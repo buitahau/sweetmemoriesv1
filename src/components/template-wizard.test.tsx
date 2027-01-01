@@ -35,6 +35,14 @@ describe('StepIndicator', () => {
     expect(html).toMatch(/aria-current="step"[^>]*>Block 1 · Hero/)
   })
 
+  it('shows plain text, no links, while the Template has no id', () => {
+    const html = renderToString(
+      <StepIndicator steps={steps} index={0} templateId={null} />,
+    )
+    expect(html).not.toContain('<a ')
+    expect(html).toContain('Details')
+  })
+
   it('keeps markup in a Block name literal', () => {
     const html = renderToString(
       <StepIndicator
@@ -100,17 +108,18 @@ describe('WizardMessage', () => {
     expect(html).toContain('>Reload<')
   })
 
-  it('shows the in-review message without Reload', () => {
+  it('shows the in-review message with Reload', () => {
     const html = renderToString(
       <WizardMessage
         state={{
           ...base,
           message: { kind: 'error', text: NOT_EDITABLE_MESSAGE },
+          needsReload: true,
         }}
         onReload={noop}
       />,
     )
     expect(html).toContain(NOT_EDITABLE_MESSAGE)
-    expect(html).not.toContain('Reload')
+    expect(html).toContain('>Reload<')
   })
 })

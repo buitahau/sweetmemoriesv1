@@ -18,6 +18,7 @@ import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AdminTemplatesIndexRouteImport } from './routes/admin/templates/index'
 import { Route as AdminTemplatesTemplateIdRouteRouteImport } from './routes/admin/templates/$templateId/route'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AdminTemplatesTemplateIdIndexRouteImport } from './routes/admin/templates/$templateId/index'
 import { Route as AdminTemplatesTemplateIdDetailsRouteImport } from './routes/admin/templates/$templateId/details'
 import { Route as AdminTemplatesTemplateIdWrapperRouteImport } from './routes/admin/templates/$templateId/wrapper'
 import { Route as AdminTemplatesNewDetailsRouteImport } from './routes/admin/templates/new/details'
@@ -70,6 +71,12 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminTemplatesTemplateIdIndexRoute =
+  AdminTemplatesTemplateIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AdminTemplatesTemplateIdRouteRoute,
+  } as any)
 const AdminTemplatesTemplateIdDetailsRoute =
   AdminTemplatesTemplateIdDetailsRouteImport.update({
     id: '/details',
@@ -114,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/admin/templates/$templateId/details': typeof AdminTemplatesTemplateIdDetailsRoute
   '/admin/templates/$templateId/wrapper': typeof AdminTemplatesTemplateIdWrapperRoute
   '/admin/templates/new/details': typeof AdminTemplatesNewDetailsRoute
+  '/admin/templates/$templateId/': typeof AdminTemplatesTemplateIdIndexRoute
   '/admin/templates/$templateId/blocks/$blockId': typeof AdminTemplatesTemplateIdBlocksBlockIdRoute
   '/admin/templates/$templateId/blocks/': typeof AdminTemplatesTemplateIdBlocksIndexRoute
 }
@@ -123,12 +131,12 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/api/health': typeof ApiHealthRoute
   '/admin': typeof AdminIndexRoute
-  '/admin/templates/$templateId': typeof AdminTemplatesTemplateIdRouteRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/admin/templates': typeof AdminTemplatesIndexRoute
   '/admin/templates/$templateId/details': typeof AdminTemplatesTemplateIdDetailsRoute
   '/admin/templates/$templateId/wrapper': typeof AdminTemplatesTemplateIdWrapperRoute
   '/admin/templates/new/details': typeof AdminTemplatesNewDetailsRoute
+  '/admin/templates/$templateId': typeof AdminTemplatesTemplateIdIndexRoute
   '/admin/templates/$templateId/blocks/$blockId': typeof AdminTemplatesTemplateIdBlocksBlockIdRoute
   '/admin/templates/$templateId/blocks': typeof AdminTemplatesTemplateIdBlocksIndexRoute
 }
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/admin/templates/$templateId/details': typeof AdminTemplatesTemplateIdDetailsRoute
   '/admin/templates/$templateId/wrapper': typeof AdminTemplatesTemplateIdWrapperRoute
   '/admin/templates/new/details': typeof AdminTemplatesNewDetailsRoute
+  '/admin/templates/$templateId/': typeof AdminTemplatesTemplateIdIndexRoute
   '/admin/templates/$templateId/blocks/$blockId': typeof AdminTemplatesTemplateIdBlocksBlockIdRoute
   '/admin/templates/$templateId/blocks/': typeof AdminTemplatesTemplateIdBlocksIndexRoute
 }
@@ -164,6 +173,7 @@ export interface FileRouteTypes {
     | '/admin/templates/$templateId/details'
     | '/admin/templates/$templateId/wrapper'
     | '/admin/templates/new/details'
+    | '/admin/templates/$templateId/'
     | '/admin/templates/$templateId/blocks/$blockId'
     | '/admin/templates/$templateId/blocks/'
   fileRoutesByTo: FileRoutesByTo
@@ -173,12 +183,12 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/api/health'
     | '/admin'
-    | '/admin/templates/$templateId'
     | '/api/auth/$'
     | '/admin/templates'
     | '/admin/templates/$templateId/details'
     | '/admin/templates/$templateId/wrapper'
     | '/admin/templates/new/details'
+    | '/admin/templates/$templateId'
     | '/admin/templates/$templateId/blocks/$blockId'
     | '/admin/templates/$templateId/blocks'
   id:
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/admin/templates/$templateId/details'
     | '/admin/templates/$templateId/wrapper'
     | '/admin/templates/new/details'
+    | '/admin/templates/$templateId/'
     | '/admin/templates/$templateId/blocks/$blockId'
     | '/admin/templates/$templateId/blocks/'
   fileRoutesById: FileRoutesById
@@ -273,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/templates/$templateId/': {
+      id: '/admin/templates/$templateId/'
+      path: '/'
+      fullPath: '/admin/templates/$templateId/'
+      preLoaderRoute: typeof AdminTemplatesTemplateIdIndexRouteImport
+      parentRoute: typeof AdminTemplatesTemplateIdRouteRoute
+    }
     '/admin/templates/$templateId/details': {
       id: '/admin/templates/$templateId/details'
       path: '/details'
@@ -314,6 +332,7 @@ declare module '@tanstack/react-router' {
 interface AdminTemplatesTemplateIdRouteRouteChildren {
   AdminTemplatesTemplateIdDetailsRoute: typeof AdminTemplatesTemplateIdDetailsRoute
   AdminTemplatesTemplateIdWrapperRoute: typeof AdminTemplatesTemplateIdWrapperRoute
+  AdminTemplatesTemplateIdIndexRoute: typeof AdminTemplatesTemplateIdIndexRoute
   AdminTemplatesTemplateIdBlocksBlockIdRoute: typeof AdminTemplatesTemplateIdBlocksBlockIdRoute
   AdminTemplatesTemplateIdBlocksIndexRoute: typeof AdminTemplatesTemplateIdBlocksIndexRoute
 }
@@ -322,6 +341,7 @@ const AdminTemplatesTemplateIdRouteRouteChildren: AdminTemplatesTemplateIdRouteR
   {
     AdminTemplatesTemplateIdDetailsRoute: AdminTemplatesTemplateIdDetailsRoute,
     AdminTemplatesTemplateIdWrapperRoute: AdminTemplatesTemplateIdWrapperRoute,
+    AdminTemplatesTemplateIdIndexRoute: AdminTemplatesTemplateIdIndexRoute,
     AdminTemplatesTemplateIdBlocksBlockIdRoute:
       AdminTemplatesTemplateIdBlocksBlockIdRoute,
     AdminTemplatesTemplateIdBlocksIndexRoute:

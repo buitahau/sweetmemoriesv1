@@ -1,12 +1,14 @@
-import { useBlocker, useNavigate } from '@tanstack/react-router'
+import { useBlocker, useLocation, useNavigate } from '@tanstack/react-router'
 import { createContext, useContext, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   initialState,
-  isDirty,
+  isLocked,
   isReadOnly,
+  keepEdits,
   saveAndMove,
   saveDraft,
+  shouldBlockLeave,
 } from '../lib/wizard-save'
 import type { SaveFn, WizardDraft, WizardState } from '../lib/wizard-save'
 import {
@@ -41,23 +43,51 @@ export function StepIndicator({
   steps,
   index,
   templateId,
+  onGo,
 }: {
   steps: WizardStep[]
   index: number
   templateId: string | null
+  /** Plain left click goes through here (save, then navigate) instead of a page load. */
+  onGo?: (step: WizardStep) => void
 }) {
   return (
     <nav aria-label="Template steps">
       <ol className="flex flex-wrap gap-2">
         {steps.map((s, i) => (
           <li key={stepPath(templateId, s)}>
-            <a
-              href={stepPath(templateId, s)}
-              aria-current={i === index ? 'step' : undefined}
-              className={`inline-block rounded-full px-4 py-1 ${focus} ${i === index ? 'bg-pink-button font-bold' : 'bg-white underline'}`}
-            >
-              {s.label}
-            </a>
+            {templateId === null ? (
+              // The other steps have no page until the Template is created.
+              <span
+                aria-current={i === index ? 'step' : undefined}
+                className={`inline-block rounded-full px-4 py-1 ${i === index ? 'bg-pink-button font-bold' : 'bg-white'}`}
+              >
+                {s.label}
+              </span>
+            ) : (
+              <a
+                href={stepPath(templateId, s)}
+                aria-current={i === index ? 'step' : undefined}
+                className={`inline-block rounded-full px-4 py-1 ${focus} ${i === index ? 'bg-pink-button font-bold' : 'bg-white underline'}`}
+                onClick={(e) => {
+                  if (
+                    !onGo ||
+                    e.defaultPrevented ||
+                    e.button !== 0 ||
+                    e.metaKey ||
+                    e.ctrlKey ||
+                    e.shiftKey ||
+                    e.altKey
+                  ) {
+                    return
+                  }
+                  e.preventDefault()
+                  onGo(s)
+                }}
+              >
+                {s.label}
+              </a>
+            )}
           </li>
         ))}
       </ol>
@@ -188,7 +218,15 @@ export function TemplateWizard({
   save?: SaveFn
 }) {
   const navigate = useNavigate()
-  const [state, setStateRaw] = useState(() => initialState(template))
+  // A Save that just created the Template hands its "Saved" message to the new route.
+  const handedMessage = useLocation({
+    select: (l) =>
+      (l.state as { wizardMessage?: WizardState['message'] }).wizardMessage,
+  })
+  const [state, setStateRaw] = useState(() => ({
+    ...initialState(template),
+    message: template ? (handedMessage ?? null) : null,
+  }))
   const [busy, setBusy] = useState(false)
   // The ref is updated synchronously so the blocker sees a save before the re-render.
   const stateRef = useRef(state)
@@ -198,23 +236,16 @@ export function TemplateWizard({
   }
 
   const allowLeave = useRef(false)
-  useBlocker({
-    shouldBlockFn: () =>
-      !allowLeave.current &&
-      !isReadOnly(stateRef.current.status) &&
-      isDirty(stateRef.current),
-    enableBeforeUnload: () =>
-      !allowLeave.current &&
-      !isReadOnly(stateRef.current.status) &&
-      isDirty(stateRef.current),
-  })
+  const shouldBlock = () =>
+    !allowLeave.current && shouldBlockLeave(stateRef.current)
+  useBlocker({ shouldBlockFn: shouldBlock, enableBeforeUnload: shouldBlock })
 
   const steps = buildSteps(state.draft.definition.blocks)
   const index = findStepIndex(steps, current)
-  const readOnly = isReadOnly(state.status)
+  const readOnly = isLocked(state)
 
   const updateDraft = (patch: Partial<WizardDraft>) => {
-    if (isReadOnly(stateRef.current.status)) return
+    if (isLocked(stateRef.current)) return
     setState({
       ...stateRef.current,
       draft: { ...stateRef.current.draft, ...patch },
@@ -230,25 +261,40 @@ export function TemplateWizard({
     }
   }
 
+  // Runs a save and applies its result without dropping edits made meanwhile.
+  // `edited` tells the caller not to navigate away from those edits.
+  const finishSave = (before: WizardState, result: WizardState) => {
+    setState(keepEdits(stateRef.current, result))
+    return stateRef.current.draft !== before.draft
+  }
+
+  const goTo = async (path: string, message: WizardState['message']) => {
+    // Only the Template-creating navigation hands the message over (new wizard instance).
+    await navigate({ to: path, state: { wizardMessage: message } as never })
+  }
+
   const onSave = () =>
     run(async () => {
       const before = stateRef.current
       const next = await saveDraft(before, save)
-      setState(next)
-      if (before.id === null && next.id !== null) {
-        await navigate({ to: stepPath(next.id, steps[0]) })
+      const edited = finishSave(before, next)
+      // On `/new` the URL becomes the Template's page once it exists.
+      if (template === null && next.id !== null && !edited) {
+        await goTo(stepPath(next.id, steps[0]), next.message)
       }
     })
 
-  const move = (delta: -1 | 1) =>
+  const moveTo = (target: WizardStep) =>
     run(async () => {
-      const target = steps[index + delta]
-      const r = await saveAndMove(stateRef.current, save, (id) =>
-        stepPath(id, target),
-      )
-      setState(r.state)
-      if (r.navigateTo) await navigate({ to: r.navigateTo })
+      const before = stateRef.current
+      const r = await saveAndMove(before, save, (id) => stepPath(id, target))
+      const edited = r.state === before ? false : finishSave(before, r.state)
+      if (r.navigateTo && !edited) {
+        await goTo(r.navigateTo, r.state === before ? null : r.state.message)
+      }
     })
+
+  const move = (delta: -1 | 1) => moveTo(steps[index + delta])
 
   const onReload = () => {
     allowLeave.current = true
@@ -259,7 +305,14 @@ export function TemplateWizard({
     <WizardContext.Provider value={{ state, readOnly, updateDraft }}>
       <main className="bg-cream text-ink font-body min-h-screen px-4 py-8 text-[17px] leading-[1.55] md:px-8">
         <div className="mx-auto flex max-w-4xl flex-col gap-6">
-          <StepIndicator steps={steps} index={index} templateId={state.id} />
+          <StepIndicator
+            steps={steps}
+            index={index}
+            templateId={state.id}
+            onGo={(step) => {
+              if (!busy) void moveTo(step)
+            }}
+          />
           <WizardMessage state={state} onReload={onReload} />
           <section className="rounded-2xl bg-white p-6">{children}</section>
           <ActionBar

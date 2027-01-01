@@ -5,8 +5,12 @@ import {
   SAVE_FAILED_MESSAGE,
   initialState,
   isDirty,
+  isLocked,
   isReadOnly,
+  keepEdits,
   saveAndMove,
+  shouldBlockLeave,
+  NOT_FOUND_MESSAGE,
   saveDraft,
 } from './wizard-save'
 import type { SaveFn } from './wizard-save'
@@ -74,6 +78,20 @@ describe('saveDraft', () => {
     )
     expect(next.message?.text).toBe(NOT_EDITABLE_MESSAGE)
     expect(isReadOnly(next.status)).toBe(true)
+    expect(next.needsReload).toBe(true)
+  })
+
+  it('locks the wizard when the Template no longer exists', async () => {
+    const next = await saveDraft(
+      existing(),
+      saveWith({ ok: false, error: 'not_found' }),
+    )
+    expect(next.message?.text).toBe(NOT_FOUND_MESSAGE)
+    expect(next.missing).toBe(true)
+    expect(isLocked(next)).toBe(true)
+    expect(
+      shouldBlockLeave({ ...next, draft: { ...next.draft, name: 'x' } }),
+    ).toBe(false)
   })
 
   it('keeps validation errors by field', async () => {
@@ -158,4 +176,34 @@ describe('saveAndMove', () => {
       expect(r.navigateTo).toBe('/admin/templates/t1/wrapper')
     },
   )
+})
+
+describe('keepEdits', () => {
+  it('keeps an edit made while the save was in flight and takes the new revision', async () => {
+    const before = existing()
+    before.draft = { ...before.draft, name: 'Sent' }
+    const result = await saveDraft(
+      before,
+      saveWith({ ok: true, id: 't1', revision: 4 }),
+    )
+    // The Admin types while the request is out.
+    const current = { ...before, draft: { ...before.draft, name: 'Sent plus' } }
+    const next = keepEdits(current, result)
+    expect(next.draft.name).toBe('Sent plus')
+    expect(next.saved.name).toBe('Sent')
+    expect(next.revision).toBe(4)
+    expect(isDirty(next)).toBe(true)
+  })
+})
+
+describe('shouldBlockLeave', () => {
+  it('blocks only for a dirty, editable Template', () => {
+    const clean = existing()
+    const dirty = { ...clean, draft: { ...clean.draft, name: 'Changed' } }
+    expect(shouldBlockLeave(clean)).toBe(false)
+    expect(shouldBlockLeave(dirty)).toBe(true)
+    expect(shouldBlockLeave({ ...dirty, status: 'in_review' as const })).toBe(
+      false,
+    )
+  })
 })

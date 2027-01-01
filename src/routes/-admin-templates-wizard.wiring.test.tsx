@@ -45,6 +45,20 @@ const template = {
   },
 }
 
+async function load(path: string) {
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [path] }),
+    isServer: true,
+    defaultNotFoundComponent: NotFound,
+  })
+  await router.load()
+  const result = router._serverResult
+  return result?.type === 'redirect'
+    ? result.redirect.headers.get('Location')
+    : null
+}
+
 async function render(path: string) {
   const router = createRouter({
     routeTree,
@@ -87,6 +101,20 @@ describe('/admin/templates wizard routes', () => {
     })
     const html = await render(`/admin/templates/${ID}/blocks`)
     expect(html).toContain('Add your first Block')
+  })
+
+  it('redirects /blocks to the first Block when Blocks exist', async () => {
+    getTemplateForWizard.mockResolvedValue(template)
+    expect(await load(`/admin/templates/${ID}/blocks`)).toBe(
+      `/admin/templates/${ID}/blocks/22222222-2222-4222-8222-222222222222`,
+    )
+  })
+
+  it('redirects the bare Template path to Details', async () => {
+    getTemplateForWizard.mockResolvedValue(template)
+    expect(await load(`/admin/templates/${ID}`)).toBe(
+      `/admin/templates/${ID}/details`,
+    )
   })
 
   it('gives not-found for an unknown UUID', async () => {

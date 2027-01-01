@@ -146,7 +146,10 @@ describe('checkAuthSession', () => {
 describe('checkSignIn', () => {
   const google = () =>
     new Response(
-      JSON.stringify({ url: 'https://accounts.google.com/o/oauth2/v2/auth?x=1', redirect: true }),
+      JSON.stringify({
+        url: 'https://accounts.google.com/o/oauth2/v2/auth?x=1',
+        redirect: true,
+      }),
       { status: 200 },
     )
   it('builds the sign-in URL', () => {
@@ -160,7 +163,10 @@ describe('checkSignIn', () => {
     expect(r.ok).toBe(true)
     const init = (f as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1]
     expect(init.method).toBe('POST')
-    expect(JSON.parse(init.body)).toEqual({ provider: 'google', callbackURL: '/dashboard' })
+    expect(JSON.parse(init.body)).toEqual({
+      provider: 'google',
+      callbackURL: '/dashboard',
+    })
     expect(init.headers.origin).toBe('https://x.dev')
   })
   it('fails on 500 (database tables or grants missing)', async () => {
@@ -174,13 +180,25 @@ describe('checkSignIn', () => {
   it('fails on 200 with a non-Google URL', async () => {
     const r = await checkSignIn(
       'https://x.dev/a',
-      fetchOf(() => new Response(JSON.stringify({ url: 'https://evil.example/' }), { status: 200 })),
+      fetchOf(
+        () =>
+          new Response(JSON.stringify({ url: 'https://evil.example/' }), {
+            status: 200,
+          }),
+      ),
     )
     expect(r.ok).toBe(false)
     expect(r.reason).toContain('Google')
   })
   it('fails on 200 with a non-JSON body and on a network error', async () => {
-    expect((await checkSignIn('https://x.dev/a', fetchOf(() => new Response('nope')))).ok).toBe(false)
+    expect(
+      (
+        await checkSignIn(
+          'https://x.dev/a',
+          fetchOf(() => new Response('nope')),
+        )
+      ).ok,
+    ).toBe(false)
     const r = await checkSignIn('https://x.dev/a', (async () => {
       throw new Error('down')
     }) as unknown as typeof fetch)

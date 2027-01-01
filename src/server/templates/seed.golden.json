@@ -1,10 +1,7 @@
 {
   "input": {
     "blockCount": 3,
-    "blockTypes": [
-      "gallery",
-      "custom"
-    ],
+    "blockTypes": ["gallery", "custom"],
     "scriptErrorOnBlock": 1
   },
   "definition": {
@@ -51,8 +48,6 @@
     ]
   },
   "checkResult": {
-    "blocks.1.script": [
-      "Script is not allowed: uses eval"
-    ]
+    "blocks.1.script": ["Script is not allowed: uses eval"]
   }
 }

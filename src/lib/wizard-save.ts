@@ -44,6 +44,8 @@ export type WizardState = {
   message: { kind: 'success' | 'error'; text: string } | null
   /** Set for `conflict`: the message comes with a Reload action. */
   needsReload: boolean
+  /** Set for `not_found`: the Template was deleted elsewhere, so nothing can be saved. */
+  missing: boolean
 }
 
 export function initialState(
@@ -68,11 +70,33 @@ export function initialState(
     errors: {},
     message: null,
     needsReload: false,
+    missing: false,
   }
 }
 
 export function isReadOnly(status: TemplateStatus): boolean {
   return status !== 'draft' && status !== 'rejected'
+}
+
+/** True when nothing can be edited or saved: read-only status, or the Template is gone. */
+export function isLocked(s: WizardState): boolean {
+  return isReadOnly(s.status) || s.missing
+}
+
+/** True when leaving the wizard would lose edits. */
+export function shouldBlockLeave(s: WizardState): boolean {
+  return !isLocked(s) && isDirty(s)
+}
+
+/**
+ * Applies a save result to the state as it is now, keeping any edits typed while the
+ * save was in flight: only `id`, `revision`, `saved`, errors and message come from the result.
+ */
+export function keepEdits(
+  current: WizardState,
+  result: WizardState,
+): WizardState {
+  return { ...result, draft: current.draft }
 }
 
 export function isDirty(s: WizardState): boolean {
@@ -109,9 +133,10 @@ export function applySaveResult(
     case 'conflict':
       return fail(CONFLICT_MESSAGE, { needsReload: true })
     case 'not_editable':
-      return fail(NOT_EDITABLE_MESSAGE, { status: r.status })
+      // Reload shows the read-only Template as the server has it.
+      return fail(NOT_EDITABLE_MESSAGE, { status: r.status, needsReload: true })
     case 'not_found':
-      return fail(NOT_FOUND_MESSAGE)
+      return fail(NOT_FOUND_MESSAGE, { missing: true })
   }
 }
 
@@ -156,7 +181,7 @@ export async function saveAndMove(
   save: SaveFn,
   pathFor: (id: string | null) => string,
 ): Promise<MoveResult> {
-  if (isReadOnly(s.status)) return { state: s, navigateTo: pathFor(s.id) }
+  if (isLocked(s)) return { state: s, navigateTo: pathFor(s.id) }
   if (s.id !== null && !isDirty(s)) {
     return { state: s, navigateTo: pathFor(s.id) }
   }
