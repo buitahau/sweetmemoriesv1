@@ -2,18 +2,17 @@
 
 Written for task 02 (docs/tasks/admin-access/02-admin-guard-and-layout-route.md): the `requireAdmin` guard and
 the /admin layout route. Task 03 added the admin seeding used by 2.4 and 2.5 and the `server_up` gate on 2.1.
-The US-admin-access-1 scenarios are in test_admin_access_task04_dashboard_link.py (task 04). Task 05 is BLOCKED
-on template-wizard 02 (see its status), so the Template-dependent checks are
-explicit BLOCKED tests, not silent passes.
+The US-admin-access-1 scenarios are in test_admin_access_task04_dashboard_link.py (task 04). The save half of 2.3 is
+written (template-wizard 02 is done) but skips as BLOCKED until template-wizard 04 references saveTemplateDraftFn.
 
 Case list (ID, type, session, script):
     2.1  security  public  anonymous /admin and /admin/templates redirect to /sign-in
     2.2  security  user    role user gets 404 on /admin/templates and on /admin
     2.3 (list)  security  user  non-admin GET to the list server function gets 403 and no Template data
-    2.3 (save)  security  user  BLOCKED on template-wizard 02 (the save server function does not exist yet)
+    2.3 (save)  security  user  non-admin POST to the save server function (create and update) gets 403, database unchanged
     2.4  happy     admin   admin gets 200, Cache-Control no-store, robots noindex
     2.5  security  admin   role revoked mid-session gives 404 on /admin/templates and on /admin
-Coverage gaps: 2.3 is BLOCKED until template-wizard 02 lands; no edge case for an unknown /admin/* child as admin.
+Coverage gaps: no edge case for an unknown /admin/* child as admin.
 2.2 and 2.5 also assert on /admin, which the same layout beforeLoad guards.
 
 Signed-in scenarios skip as BLOCKED without the seed variables (e2e/README.md). 2.3 (list) needs the built Worker
@@ -23,15 +22,18 @@ Screenshots go to e2e/admin-access/screenshots (git-ignored by e2e/*/screenshots
 """
 import os
 import pathlib
-import re
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 
 import pytest
 from playwright.sync_api import expect
 
-from helpers import SeedRefused, delete_seeded_templates, seed_template, set_role
+from helpers import (SeedRefused, count_templates, delete_seeded_templates, seed_template, set_role,
+                     template_row)
+from server_fn import (MAX_CHUNKS, find_save_fn_ids, post_fn, same_origin, save_fn_referenced, save_payload,
+                       server_fn_ids)
 
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:3000").rstrip("/")
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 SHOTS = pathlib.Path(__file__).parent / "screenshots"
 
 
@@ -93,54 +95,6 @@ def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, bro
         delete_seeded_templates(BASE, [sam["user_id"]])
 
 
-_ROOT = pathlib.Path(__file__).resolve().parents[2]
-_BLOCKERS = ["template-wizard/02-save-draft-server-function-with-revision-concurrency.md"]
-
-
-def _blockers_landed():
-    """True once every dependency task is done; then the BLOCKED save test below must be written."""
-    for rel in _BLOCKERS:
-        text = (_ROOT / "docs" / "tasks" / rel).read_text()
-        if not re.search(r"^\*\*Status:\*\*\s*done", text, re.M):
-            return False
-    return True
-
-
-def test_admin_access_blockers_tripwire():
-    """Tripwire: fails when template-wizard 02 is `done`, so the save half of US-admin-access-2.3 gets written."""
-    assert not _blockers_landed(), (
-        "template-wizard 02 is done: add the save Template server function check to US-admin-access-2.3, "
-        "then remove this tripwire")
-
-
-_HEX_ID = re.compile(r"[`\"']([a-f0-9]{64})[`\"']")
-_ASSET = re.compile(r"(?:\.{0,2}/(?:assets/)?)?[A-Za-z0-9_.]+-[A-Za-z0-9_-]{6,}\.js")
-_MAX_CHUNKS = 40
-# Start rejects server function calls without a same-origin Origin (its CSRF check); a browser always sends one.
-# Without it every call is a 403, which would make the non-admin 403 assertion pass for the wrong reason.
-_SAME_ORIGIN = {"Origin": BASE}
-
-
-def _server_fn_ids(request_ctx):
-    """(ids, is_dev_server, chunks_seen, cap_reached): server function ids in the public client bundle."""
-    html = request_ctx.get(f"{BASE}/").text()
-    is_dev = "/@vite/client" in html or "/@id/" in html
-    seen, ids = set(), set()
-    queue = [urljoin(f"{BASE}/", m) for m in re.findall(r'(?:src|href)="([^"]+\.js)"', html)]
-    while queue and len(seen) < _MAX_CHUNKS:
-        url = queue.pop(0)
-        if url in seen or urlparse(url).netloc != urlparse(BASE).netloc:
-            continue
-        seen.add(url)
-        r = request_ctx.get(url)
-        if not r.ok:
-            continue
-        body = r.text()
-        ids.update(_HEX_ID.findall(body))
-        queue.extend(urljoin(url, m) for m in _ASSET.findall(body))
-    return sorted(ids), is_dev, len(seen), bool(queue)
-
-
 def test_US_admin_access_2_3_non_admin_list_server_function_is_forbidden(auth_configured, seed, browser_with):
     """US-admin-access-2.3 (security, session: user), list half: Sam calling the list Template server function directly gets 403 and no Template data. The save half is BLOCKED on template-wizard 02."""
     sam = seed(role="user", name="Sam Tester")
@@ -152,17 +106,17 @@ def test_US_admin_access_2_3_non_admin_list_server_function_is_forbidden(auth_co
         pytest.skip(f"BLOCKED: {e}")
     try:
         ada_req, sam_req = browser_with(ada).request, browser_with(sam).request
-        ids, is_dev, n_chunks, capped = _server_fn_ids(sam_req)
+        ids, is_dev, n_chunks, capped = server_fn_ids(sam_req, BASE)
         if not ids and is_dev:
             pytest.skip("BLOCKED: Vite dev server detected; its server function ids are not hex (run against pnpm start)")
         assert ids, (f"no server function ids found in {n_chunks} chunks of the built bundle: "
                      "the id format or the crawl changed, so this security check cannot run")
         # Identify the list function: the one that returns the seeded Template name to an admin.
-        list_ids = [i for i in ids if name in ada_req.get(f"{BASE}/_serverFn/{i}", headers=_SAME_ORIGIN).text()]
+        list_ids = [i for i in ids if name in ada_req.get(f"{BASE}/_serverFn/{i}", headers=same_origin(BASE)).text()]
         assert list_ids, ("the list Template server function was not found: the admin call never returned the seeded name"
-                          + (f" (crawl cap of {_MAX_CHUNKS} chunks reached, some chunks were not read)" if capped else ""))
+                          + (f" (crawl cap of {MAX_CHUNKS} chunks reached, some chunks were not read)" if capped else ""))
         for fn_id in list_ids:
-            r = sam_req.get(f"{BASE}/_serverFn/{fn_id}", headers=_SAME_ORIGIN)
+            r = sam_req.get(f"{BASE}/_serverFn/{fn_id}", headers=same_origin(BASE))
             assert r.status == 403, f"non-admin got {r.status}, expected 403"
             assert name not in r.text()
             assert "updatedAt" not in r.text() and "blockCount" not in r.text()
@@ -170,10 +124,38 @@ def test_US_admin_access_2_3_non_admin_list_server_function_is_forbidden(auth_co
         delete_seeded_templates(BASE, [ada["user_id"]])
 
 
-@pytest.mark.skip(reason="BLOCKED: the save server function does not exist yet (template-wizard 02); "
-                         "the list half of US-admin-access-2.3 is tested above and submit is covered by US-template-wizard-5.7")
-def test_US_admin_access_2_3_non_admin_save_server_function_is_forbidden():
-    """US-admin-access-2.3 (security, session: user), save half: Sam calling the save Template server function gets forbidden and the database is unchanged."""
+def test_US_admin_access_2_3_non_admin_save_server_function_is_forbidden(auth_configured, seed, browser_with):
+    """US-admin-access-2.3 (security, session: user), save half: Sam calling the save Template server function directly (create and update) gets 403 and the database is unchanged."""
+    sam = seed(role="user", name="Sam Tester")
+    ada = seed(role="admin", name="Ada Admin")
+    try:
+        existing = seed_template(BASE, ada["user_id"], "Ada Draft", block_count=0)
+    except SeedRefused as e:
+        pytest.skip(f"BLOCKED: {e}")
+    try:
+        ada_req, sam_req = browser_with(ada).request, browser_with(sam).request
+        ids, is_dev, n_chunks, _capped = server_fn_ids(sam_req, BASE)
+        if not ids and is_dev:
+            pytest.skip("BLOCKED: Vite dev server detected; its server function ids are not hex (run against pnpm start)")
+        assert ids, f"no server function ids found in {n_chunks} chunks of the built bundle: this security check cannot run"
+        # Identify the save function by behaviour (POST-only, answers a create with an id and revision 0).
+        save_ids = find_save_fn_ids(ada_req, BASE, ids)
+        if not save_ids and not save_fn_referenced(ROOT):
+            pytest.skip("BLOCKED: no route or component references saveTemplateDraftFn yet, so the build leaves it out and it "
+                        "has no HTTP endpoint (template-wizard 04 is the first UI that calls it); this skip ends by itself")
+        assert save_ids, "the save Template server function was not found: an admin create call never returned a revision"
+        before = count_templates(BASE)
+        for fn_id in save_ids:
+            created = post_fn(sam_req, BASE, fn_id, save_payload("Sam Should Not Save"))
+            assert created.status == 403, f"non-admin create got {created.status}, expected 403"
+            updated = post_fn(sam_req, BASE, fn_id, save_payload("Sam Renamed It", id=existing, expectedRevision=0))
+            assert updated.status == 403, f"non-admin update got {updated.status}, expected 403"
+            assert "revision" not in created.text() + updated.text()
+        assert count_templates(BASE) == before
+        name, revision, status = template_row(BASE, existing)[:3]
+        assert (name, revision, status) == ("Ada Draft", 0, "draft")
+    finally:
+        delete_seeded_templates(BASE, [ada["user_id"], sam["user_id"]])
 
 
 def test_US_admin_access_2_4_admin_gets_200_no_store_noindex(auth_configured, seed, browser_with):
