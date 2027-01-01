@@ -109,6 +109,7 @@ def test_US_template_wizard_2_2_next_on_wrapper_opens_first_block(admin, templat
     page.wait_for_load_state("networkidle")
     _shot(page, "2_2_hero")
     expect(page.get_by_role("heading", level=1)).to_have_text("Hero")
+    # TODO(task 06): assert against the real Hero Block editor once it replaces the placeholder h1.
     expect(page.get_by_role("heading", name="Gallery")).to_have_count(0)
     expect(page.get_by_role("link", name="Block 1 · Hero")).to_have_attribute("aria-current", "step")
 
@@ -138,13 +139,12 @@ def test_US_template_wizard_2_7_keyboard_reaches_back_next_save(admin, templates
     """US-template-wizard-2.7 (happy, admin): Given keyboard-only use, When Ada tabs through a step, Then Back, Next and Save are reachable and have accessible names."""
     tid = _garden(templates)
     page = _open(admin, f"/admin/templates/{tid}/wrapper", "2_7_wrapper")
-    targets = {name: _btn(page, name) for name in ("Back", "Next", "Save")}
+    targets = {name: _btn(page, name) for name in ("Back", "Next", "Save")}  # found by role and exact name
     reached = []
     for _ in range(25):
         page.keyboard.press("Tab")
         for name, loc in targets.items():
             if name not in reached and loc.evaluate("el => el === document.activeElement"):
-                expect(loc).to_be_focused()  # focused element has this accessible name
                 reached.append(name)
         if len(reached) == 3:
             break
@@ -238,18 +238,24 @@ def test_US_template_wizard_6_3_save_after_submit_elsewhere_says_in_review(admin
 
 
 def test_US_template_wizard_6_4_two_quick_saves_both_succeed(admin, templates):
-    """US-template-wizard-6.4 (happy, admin): Given Ada saves twice in quick succession in one tab, Then both saves succeed, and no conflict is shown."""
+    """US-template-wizard-6.4 (happy, admin): Given Ada saves twice in quick succession in one tab, Then both saves succeed, and no conflict is shown.
+
+    UI level: Save is disabled while a save is in flight, so this checks serialized saves (each click waits for the
+    previous one), not truly concurrent ones. The server-function variant is in test_template_wizard_task02_save.py.
+    """
     tid = _garden(templates)
     page = _open(admin, f"/admin/templates/{tid}/details", "6_4_open")
     before = template_row(BASE, tid)[1]
+    status = page.get_by_role("status").filter(has_text="Saved")
     _btn(page, "Save").click()
+    expect(status).to_be_visible()
     _btn(page, "Save").click()
-    _btn(page, "Save").click()
+    expect(_btn(page, "Save")).to_be_enabled()
     deadline = time.monotonic() + 15
     while template_row(BASE, tid)[1] < before + 2 and time.monotonic() < deadline:
         time.sleep(0.2)
     assert template_row(BASE, tid)[1] == before + 2
-    expect(page.get_by_role("status").filter(has_text="Saved")).to_be_visible()
+    expect(status).to_be_visible()
     expect(page.get_by_role("alert")).to_have_count(0)
     expect(page.get_by_text("changed elsewhere")).to_have_count(0)
 

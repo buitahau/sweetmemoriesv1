@@ -70,7 +70,7 @@ def test_US_template_wizard_5_5_save_on_in_review_template_is_rejected(save_env)
 
 
 def test_US_template_wizard_6_1_stale_revision_gives_conflict(save_env):
-    """US-template-wizard-6.1 (failure, session: admin), server half: tab A saves with a stale revision and gets conflict; the stored Template keeps tab B's change. The UI message is BLOCKED on template-wizard 04."""
+    """Server-function check; the UI check of this scenario is in test_template_wizard_task03_shell.py. US-template-wizard-6.1 (failure, session: admin), server half: tab A saves with a stale revision and gets conflict; the stored Template keeps tab B's change. The UI message is BLOCKED on template-wizard 04."""
     req, fn_id, ada = save_env
     tid = _seed(ada, "Garden Party", block_count=2)
     three_blocks, _ = build_seed_content(3, ["text", "text", "gallery"])  # the 2 seeded Blocks plus a Gallery Block
@@ -84,7 +84,7 @@ def test_US_template_wizard_6_1_stale_revision_gives_conflict(save_env):
 
 
 def test_US_template_wizard_6_3_save_after_submit_elsewhere_gives_not_editable(save_env):
-    """US-template-wizard-6.3 (failure, session: admin), server half: a save on a Template that another tab submitted gets not_editable. The UI message is BLOCKED on template-wizard 04."""
+    """Server-function check; the UI check of this scenario is in test_template_wizard_task03_shell.py. US-template-wizard-6.3 (failure, session: admin), server half: a save on a Template that another tab submitted gets not_editable. The UI message is BLOCKED on template-wizard 04."""
     req, fn_id, ada = save_env
     tid = _seed(ada, "Garden Party", status="in_review")
     res = _save(req, fn_id, "Tab A Name", id=tid, expectedRevision=0)
@@ -93,7 +93,7 @@ def test_US_template_wizard_6_3_save_after_submit_elsewhere_gives_not_editable(s
 
 
 def test_US_template_wizard_6_4_two_quick_saves_both_succeed(save_env):
-    """US-template-wizard-6.4 (happy, session: admin), server half: two saves in a row, each with the revision the previous one returned, both succeed and no conflict appears. The single-tab UI behavior is BLOCKED on template-wizard 04."""
+    """Server-function check; the UI check of this scenario is in test_template_wizard_task03_shell.py. US-template-wizard-6.4 (happy, session: admin), server half: two saves in a row, each with the revision the previous one returned, both succeed and no conflict appears. The single-tab UI behavior is BLOCKED on template-wizard 04."""
     req, fn_id, ada = save_env
     tid = _seed(ada, "Garden Party")
     first = _save(req, fn_id, "First Save", id=tid, expectedRevision=0)

@@ -307,7 +307,8 @@ def modify_template(base_url, template_id, status=None, add_block_named=None, re
             block["name"] = name
         if add_block_named:
             n = len(blocks)
-            blocks.append({**blocks[0], "id": f"00000000-0000-4000-8000-{n + 1:012d}", "position": n,
+            next_id = max((int(b["id"][-12:], 16) for b in blocks), default=0) + 1
+            blocks.append({**blocks[0], "id": f"00000000-0000-4000-8000-{next_id:012x}", "position": n,
                            "name": add_block_named, "type": "gallery"} if blocks else
                           {"id": "00000000-0000-4000-8000-000000000001", "position": 0, "type": "gallery",
                            "name": add_block_named, "classes": "", "css": "", "compiledCss": "", "script": ""})
