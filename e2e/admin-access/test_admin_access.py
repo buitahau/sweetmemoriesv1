@@ -9,7 +9,7 @@ explicit BLOCKED tests, not silent passes.
 Case list (ID, type, session, script):
     2.1  security  public  anonymous /admin and /admin/templates redirect to /sign-in
     2.2  security  user    role user gets 404 on /admin/templates and on /admin
-    2.3  security  user    BLOCKED: list and save Template server functions are forbidden, database unchanged
+    2.3  security  user    BLOCKED: list (no caller until template-list 03) and save (template-wizard 02) Template server functions are forbidden, database unchanged
     2.4  happy     admin   admin gets 200, Cache-Control no-store, robots noindex
     2.5  security  admin   role revoked mid-session gives 404 on /admin/templates and on /admin
 Coverage gaps: the Template-name check of 2.2 (fold into test 2.2) and 2.3 are BLOCKED until the dependencies above land; no edge case for an unknown
@@ -107,22 +107,11 @@ def test_admin_access_blockers_tripwire():
         "and add the seeded Template-name check to US-admin-access-2.2, then remove this tripwire")
 
 
-@pytest.mark.skip(reason="BLOCKED: the save Template server function does not exist yet (template-wizard 02); the list is GET /api/admin/templates "
-                         "(template-list 02, template-wizard 02); submit is covered by US-template-wizard-5.7")
+@pytest.mark.skip(reason="BLOCKED: the list server function exists (template-list 02, unit-tested) but no route calls it until "
+                         "template-list 03 wires it into the /admin/templates loader, and the save server function "
+                         "does not exist yet (template-wizard 02); submit is covered by US-template-wizard-5.7")
 def test_US_admin_access_2_3_non_admin_server_functions_are_forbidden():
     """US-admin-access-2.3 (security, session: user): Sam calling the list and save Template server functions gets forbidden and the database is unchanged."""
-
-
-def test_template_list_endpoint_rejects_anonymous(pw, server_up):
-    """Regression (template-list 02): GET /api/admin/templates is reachable and answers 401 no-store to a signed-out caller."""
-    req = pw.request.new_context()
-    try:
-        r = req.get(f"{BASE}/api/admin/templates", max_redirects=0)
-        assert r.status == 401
-        assert "no-store" in (r.headers.get("cache-control") or "")
-        assert "Garden" not in r.text()
-    finally:
-        req.dispose()
 
 
 def test_US_admin_access_2_4_admin_gets_200_no_store_noindex(auth_configured, seed, browser_with):
