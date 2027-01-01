@@ -22,3 +22,7 @@
 - [ ] Unit tests: update returns revision + 1; two sequential saves with the returned tokens both succeed
 - [ ] Unit tests: a stale revision gives `conflict` with the row unchanged; `in_review` or `approved` gives `not_editable`; an unknown id gives `not_found`
 - [ ] Unit tests: forbidden for a non-admin; validation errors write nothing
+
+## Unblocks
+
+- [admin-access 05](../admin-access/05-e2e-admin-access.md): write the real e2e (2.3 and the 2.2 Template-name check) when this lands.
