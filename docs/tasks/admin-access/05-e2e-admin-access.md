@@ -1,6 +1,6 @@
 # 05 E2E admin-access
 
-**Status:** blocked (waiting on template-list 01/02/04 and template-wizard 02; 2.2b and 2.3 are BLOCKED tests, not real assertions; do not mark done until they are real. Live run against `pnpm start` with a local DB: 14 passed, 2 skipped BLOCKED)
+**Status:** blocked
 **Side:** front-end
 **Size:** S
 **Dependencies:** 03, 04, [template-list 01](../template-list/01-template-table-and-migration.md), [template-list 02](../template-list/02-list-templates-server-function.md), [template-list 04](../template-list/04-local-only-template-seed-helper.md), [template-wizard 02](../template-wizard/02-save-draft-server-function-with-revision-concurrency.md)
@@ -15,3 +15,8 @@
 ## Verification
 
 - [ ] Tests named `test_US_admin_access_<story>_<n>` pass locally against `pnpm start`
+
+## Notes
+
+- Live run against `pnpm start` with a local DB: 14 passed, 2 skipped (BLOCKED).
+- Do not mark done until the 2.3 test is real and the seeded Template-name check is folded into 2.2. A tripwire test fails once template-list 01/02/04 and template-wizard 02 leave `todo`.

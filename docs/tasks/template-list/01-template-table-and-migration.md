@@ -17,3 +17,7 @@
 
 - [ ] The migration applies on PGlite
 - [ ] Schema test: status `draft`, revision 0, default definition shape
+
+## Unblocks
+
+- [admin-access 05](../admin-access/05-e2e-admin-access.md): write the real e2e (2.3 and the 2.2 Template-name check) when this lands.

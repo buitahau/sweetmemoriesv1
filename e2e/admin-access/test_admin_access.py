@@ -9,11 +9,10 @@ explicit BLOCKED tests, not silent passes.
 Case list (ID, type, session, script):
     2.1  security  public  anonymous /admin and /admin/templates redirect to /sign-in
     2.2  security  user    role user gets 404 on /admin/templates and on /admin
-    2.2b security  user    BLOCKED: seeded Template name absent from the 404 page (needs a Template seed helper)
     2.3  security  user    BLOCKED: list and save Template server functions are forbidden, database unchanged
     2.4  happy     admin   admin gets 200, Cache-Control no-store, robots noindex
     2.5  security  admin   role revoked mid-session gives 404 on /admin/templates and on /admin
-Coverage gaps: 2.2b and 2.3 are BLOCKED until the dependencies above land; no edge case for an unknown
+Coverage gaps: the Template-name check of 2.2 (fold into test 2.2) and 2.3 are BLOCKED until the dependencies above land; no edge case for an unknown
 /admin/* child as admin; /admin/templates does not exist yet (404 for every role), so 2.2 and 2.5 also assert on
 /admin, which the same layout beforeLoad guards. Retarget them to /admin/templates only when that route lands.
 
@@ -23,6 +22,7 @@ Screenshots go to e2e/admin-access/screenshots (git-ignored by e2e/*/screenshots
 """
 import os
 import pathlib
+import re
 from urllib.parse import urlparse
 
 import pytest
@@ -77,6 +77,7 @@ def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, bro
     page, resp = _open(browser_with(sam), "/admin/templates", "2_2_sam_admin_templates")
     _assert_not_found(page, resp)
     assert urlparse(page.url).path == "/admin/templates"
+    # TODO(blocked on template-list 01/04): seed a Template and assert its name is absent from page.content().
     # /admin/templates is a 404 for every role until the template-list route lands, so also check /admin,
     # which exists and is guarded by the same layout beforeLoad: the test then fails if the guard breaks.
     page2, resp2 = _open(browser_with(sam), "/admin", "2_2_sam_admin")
@@ -84,10 +85,26 @@ def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, bro
     assert urlparse(page2.url).path == "/admin"
 
 
-@pytest.mark.skip(reason="BLOCKED: no Template table, seed helper or server function yet (template-list 01/02/04); "
-                         "seed a Template, open /admin/templates and /admin as role user, assert its name is absent from page.content()")
-def test_US_admin_access_2_2b_seeded_template_name_absent_from_not_found():
-    """US-admin-access-2.2b (temporary split of 2.2; fold into 2.2 when the dependencies land): a seeded Template name must not appear on the 404 page."""
+_ROOT = pathlib.Path(__file__).resolve().parents[2]
+_BLOCKERS = ["template-list/01-template-table-and-migration.md", "template-list/02-list-templates-server-function.md",
+             "template-list/04-local-only-template-seed-helper.md",
+             "template-wizard/02-save-draft-server-function-with-revision-concurrency.md"]
+
+
+def _blockers_landed():
+    """True once no dependency task still has Status todo; then the BLOCKED tests below must be written."""
+    for rel in _BLOCKERS:
+        text = (_ROOT / "docs" / "tasks" / rel).read_text()
+        if re.search(r"^\*\*Status:\*\*\s*todo", text, re.M):
+            return False
+    return True
+
+
+def test_US_admin_access_blocked_tests_are_still_blocked():
+    """Tripwire: fails when the dependency tasks leave `todo`, so the BLOCKED 2.3 test and the 2.2 Template-name check get written."""
+    assert not _blockers_landed(), (
+        "template-list 01/02/04 and template-wizard 02 are no longer todo: write the real US-admin-access-2.3 test "
+        "and add the seeded Template-name check to US-admin-access-2.2, then remove this tripwire")
 
 
 @pytest.mark.skip(reason="BLOCKED: the list and save Template server functions do not exist yet "
