@@ -1,6 +1,6 @@
 # 04 E2E suite `e2e/dashboard-home`
 
-**Status:** in-progress (seeded run against a Neon developer branch pending)
+**Status:** in progress
 **Side:** front-end
 **Size:** S
 **Dependencies:** [google-sign-in 10](../google-sign-in/10-e2e-google-sign-in.md), [03](03-sign-out.md)
