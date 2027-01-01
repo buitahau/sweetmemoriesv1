@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // US-dashboard-home-1.5: Better Auth's getSession throws. The real getSession
 // swallows it (logged) and returns null, so the dashboard loader reports "no
 // session" and the route redirects to /sign-in with no dashboard data.
+// The redirect itself is covered by src/routes/-dashboard.wiring.test.tsx.
 const apiGetSession = vi.fn()
 vi.mock('./auth', () => ({
   createAuth: () => ({ api: { getSession: apiGetSession } }),
