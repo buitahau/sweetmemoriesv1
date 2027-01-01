@@ -107,8 +107,9 @@ def test_US_template_wizard_2_2_next_on_wrapper_opens_first_block(admin, templat
     _btn(page, "Next").click()
     page.wait_for_url(re.compile(rf"/admin/templates/{tid}/blocks/{BLOCK_1}$"))
     page.wait_for_load_state("networkidle")
-    _shot(page, "2_2_hero")
     expect(page.get_by_role("heading", level=1)).to_have_text("Hero")
+    expect(_btn(page, "Save")).to_be_enabled()  # the save from Next has finished
+    _shot(page, "2_2_hero")  # taken once the body has settled
     # TODO(task 06): assert against the real Hero Block editor once it replaces the placeholder h1.
     expect(page.get_by_role("heading", name="Gallery")).to_have_count(0)
     expect(page.get_by_role("link", name="Block 1 · Hero")).to_have_attribute("aria-current", "step")
@@ -182,8 +183,9 @@ def test_US_template_wizard_4_6_no_blocks_shows_add_first_block_step(admin, temp
     _btn(page, "Next").click()
     page.wait_for_url(re.compile(rf"/admin/templates/{tid}/blocks$"))
     page.wait_for_load_state("networkidle")
-    _shot(page, "4_6_empty")
     expect(page.get_by_role("heading", level=1)).to_have_text("Add your first Block")
+    expect(_btn(page, "Back")).to_be_enabled()  # the save from Next has finished
+    _shot(page, "4_6_empty")  # taken once the body has settled
     expect(_btn(page, "Next")).to_be_disabled()
     expect(_btn(page, "Back")).to_be_enabled()
     expect(_btn(page, "Save")).to_be_visible()
@@ -250,6 +252,8 @@ def test_US_template_wizard_6_4_two_quick_saves_both_succeed(admin, templates):
     _btn(page, "Save").click()
     expect(status).to_be_visible()
     _btn(page, "Save").click()
+    # "Saved" from the first save may still be showing, so it proves nothing about the second save; the revision
+    # poll below is what proves both saves went through.
     expect(_btn(page, "Save")).to_be_enabled()
     deadline = time.monotonic() + 15
     while template_row(BASE, tid)[1] < before + 2 and time.monotonic() < deadline:

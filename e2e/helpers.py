@@ -307,6 +307,8 @@ def modify_template(base_url, template_id, status=None, add_block_named=None, re
             block["name"] = name
         if add_block_named:
             n = len(blocks)
+            # The new Block copies the first Block's fields (compiledCss and others) except id, position, name and
+            # type; later tasks that check Gallery-specific fields must set them explicitly.
             next_id = max((int(b["id"][-12:], 16) for b in blocks), default=0) + 1
             blocks.append({**blocks[0], "id": f"00000000-0000-4000-8000-{next_id:012x}", "position": n,
                            "name": add_block_named, "type": "gallery"} if blocks else
