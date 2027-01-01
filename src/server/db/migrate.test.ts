@@ -22,7 +22,7 @@ describe('migrations on Postgres', () => {
     await client.close()
   })
 
-  it('creates the four auth tables', async () => {
+  it('creates the auth tables and the template table', async () => {
     const { rows } = await client.query<{ table_name: string }>(
       `select table_name from information_schema.tables
        where table_schema = 'public' order by table_name`,
@@ -30,16 +30,17 @@ describe('migrations on Postgres', () => {
     expect(rows.map((r) => r.table_name)).toEqual([
       'account',
       'session',
+      'template',
       'user',
       'verification',
     ])
   })
 
-  it('is idempotent: a second run leaves exactly two applied migrations', async () => {
+  it('is idempotent: a second run leaves exactly three applied migrations', async () => {
     const { rows } = await client.query(
       'select * from drizzle.__drizzle_migrations',
     )
-    expect(rows).toHaveLength(2)
+    expect(rows).toHaveLength(3)
   })
 
   it('defaults a new user to role user', async () => {
@@ -156,6 +157,95 @@ describe('migrations on Postgres', () => {
 
       expect((await grant('nobody@example.com')).rows).toHaveLength(0)
       expect((await revoke('nobody@example.com')).rows).toHaveLength(0)
+    })
+  })
+
+  describe('template table', () => {
+    const insertUser = (id: string) =>
+      client.query(
+        `insert into "user" (id, name, email) values ($1, 'T', $2)`,
+        [id, `${id}@example.com`],
+      )
+    const insertTemplate = (userId: string, name = 'Garden Party') =>
+      client.query<{
+        status: string
+        revision: number
+        description: string
+        definition: unknown
+        check_result: unknown
+        submitted_at: unknown
+        id: string
+      }>(
+        `insert into template (name, created_by) values ($1, $2) returning *`,
+        [name, userId],
+      )
+
+    it('defaults to draft, revision 0 and the default definition', async () => {
+      await insertUser('t-admin')
+      const { rows } = await insertTemplate('t-admin')
+      expect(rows[0].status).toBe('draft')
+      expect(rows[0].revision).toBe(0)
+      expect(rows[0].description).toBe('')
+      expect(rows[0].check_result).toBeNull()
+      expect(rows[0].submitted_at).toBeNull()
+      expect(rows[0].definition).toEqual({
+        version: 1,
+        wrapper: { classes: '', css: '', compiledCss: '', script: '' },
+        blocks: [],
+      })
+      expect(rows[0].id).toMatch(/^[0-9a-f-]{36}$/)
+    })
+
+    it('rejects an unknown status', async () => {
+      await insertUser('t-status')
+      await expect(
+        client.query(
+          `insert into template (name, status, created_by) values ('X', 'published', 't-status')`,
+        ),
+      ).rejects.toThrow(/template_status_check/)
+    })
+
+    it.each(['draft', 'in_review', 'approved', 'rejected'])(
+      'accepts status %s',
+      async (status) => {
+        await insertUser(`t-ok-${status}`)
+        await client.query(
+          `insert into template (name, status, created_by) values ('X', $1, $2)`,
+          [status, `t-ok-${status}`],
+        )
+      },
+    )
+
+    it('rejects an empty name and a name over 80 characters', async () => {
+      await insertUser('t-name')
+      await expect(insertTemplate('t-name', '')).rejects.toThrow(
+        /template_name_check/,
+      )
+      await expect(insertTemplate('t-name', 'a'.repeat(81))).rejects.toThrow(
+        /template_name_check/,
+      )
+      await insertTemplate('t-name', 'a'.repeat(80))
+    })
+
+    it('rejects a description over 500 characters', async () => {
+      await insertUser('t-desc')
+      await expect(
+        client.query(
+          `insert into template (name, description, created_by) values ('X', $1, 't-desc')`,
+          ['a'.repeat(501)],
+        ),
+      ).rejects.toThrow(/template_description_check/)
+    })
+
+    it('requires an existing creator', async () => {
+      await expect(insertTemplate('nobody')).rejects.toThrow()
+    })
+
+    it('has an index on updated_at', async () => {
+      const { rows } = await client.query<{ indexname: string }>(
+        `select indexname from pg_indexes where tablename = 'template'`,
+      )
+      expect(rows.map((r) => r.indexname)).toContain('template_updated_at_idx')
     })
   })
 })

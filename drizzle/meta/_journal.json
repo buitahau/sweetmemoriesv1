@@ -15,6 +15,13 @@
       "when": 1798792102345,
       "tag": "0001_narrow_rhino",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798805934814,
+      "tag": "0002_slippery_boomer",
+      "breakpoints": true
     }
   ]
 }
