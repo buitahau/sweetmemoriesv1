@@ -44,6 +44,62 @@ describe('auth schema', () => {
   })
 })
 
+describe('template schema', () => {
+  const cols = () => getTableConfig(schema.template).columns
+  const col = (n: string) => cols().find((c) => c.name === n)
+
+  it('has the ADR 0011 columns', () => {
+    expect(cols().map((c) => c.name)).toEqual([
+      'id',
+      'name',
+      'description',
+      'status',
+      'definition',
+      'check_result',
+      'revision',
+      'created_by',
+      'created_at',
+      'updated_at',
+      'submitted_at',
+    ])
+  })
+
+  it('defaults status to draft with the four statuses', () => {
+    expect(col('status')?.default).toBe('draft')
+    expect(col('status')?.enumValues).toEqual([
+      'draft',
+      'in_review',
+      'approved',
+      'rejected',
+    ])
+    expect(schema.TEMPLATE_STATUSES).toHaveLength(4)
+  })
+
+  it('has revision integer not null default 0', () => {
+    expect(col('revision')?.notNull).toBe(true)
+    expect(col('revision')?.default).toBe(0)
+  })
+
+  it('has the default definition shape', () => {
+    expect(schema.DEFAULT_TEMPLATE_DEFINITION).toEqual({
+      version: 1,
+      wrapper: { classes: '', css: '', compiledCss: '', script: '' },
+      blocks: [],
+    })
+    expect(col('definition')?.notNull).toBe(true)
+  })
+
+  it('indexes updated_at and references user for created_by', () => {
+    const cfg = getTableConfig(schema.template)
+    expect(cfg.indexes.map((i) => i.config.name)).toContain(
+      'template_updated_at_idx',
+    )
+    expect(
+      getTableConfig(cfg.foreignKeys[0].reference().foreignTable).name,
+    ).toBe('user')
+  })
+})
+
 describe('migrations', () => {
   const dir = join(process.cwd(), 'drizzle')
   const sqlFiles = readdirSync(dir).filter((f) => f.endsWith('.sql'))

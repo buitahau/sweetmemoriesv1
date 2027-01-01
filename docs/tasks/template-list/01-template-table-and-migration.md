@@ -1,6 +1,6 @@
 # 01 Template table and migration
 
-**Status:** todo
+**Status:** done
 **Side:** backend
 **Size:** S
 **Dependencies:** ADR 0011 accepted ([0011](../../adr/0011-template-data-model-and-lifecycle.md))
@@ -9,14 +9,14 @@
 
 ## Checklist
 
-- [ ] Drizzle `template` table with the ADR 0011 columns, including `revision integer not null default 0`, and the status enum
-- [ ] `definition` default `{ version: 1, wrapper: { classes: '', css: '', compiledCss: '', script: '' }, blocks: [] }`
-- [ ] Index on `updated_at`, plus the migration
+- [x] Drizzle `template` table with the ADR 0011 columns, including `revision integer not null default 0`, and the status enum
+- [x] `definition` default `{ version: 1, wrapper: { classes: '', css: '', compiledCss: '', script: '' }, blocks: [] }`
+- [x] Index on `updated_at`, plus the migration
 
 ## Verification
 
-- [ ] The migration applies on PGlite
-- [ ] Schema test: status `draft`, revision 0, default definition shape
+- [x] The migration applies on PGlite
+- [x] Schema test: status `draft`, revision 0, default definition shape
 
 ## Unblocks
 
