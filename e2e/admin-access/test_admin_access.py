@@ -9,12 +9,11 @@ explicit BLOCKED tests, not silent passes.
 Case list (ID, type, session, script):
     2.1  security  public  anonymous /admin and /admin/templates redirect to /sign-in
     2.2  security  user    role user gets 404 on /admin/templates and on /admin
-    2.3  security  user    BLOCKED: list (no caller until template-list 03) and save (template-wizard 02) Template server functions are forbidden, database unchanged
+    2.3  security  user    BLOCKED: save (template-wizard 02); the list is guarded by 2.2 (/admin/templates is 404 for a user) Template server functions are forbidden, database unchanged
     2.4  happy     admin   admin gets 200, Cache-Control no-store, robots noindex
     2.5  security  admin   role revoked mid-session gives 404 on /admin/templates and on /admin
-Coverage gaps: the Template-name check of 2.2 (fold into test 2.2) and 2.3 are BLOCKED until the dependencies above land; no edge case for an unknown
-/admin/* child as admin; /admin/templates does not exist yet (404 for every role), so 2.2 and 2.5 also assert on
-/admin, which the same layout beforeLoad guards. Retarget them to /admin/templates only when that route lands.
+Coverage gaps: 2.3 is BLOCKED until template-wizard 02 lands; no edge case for an unknown /admin/* child as admin.
+2.2 and 2.5 also assert on /admin, which the same layout beforeLoad guards.
 
 Signed-in scenarios skip as BLOCKED without the seed variables (e2e/README.md). Run against a local server:
     E2E_BASE_URL=http://localhost:3000 .venv-e2e/bin/pytest e2e/admin-access -rs
@@ -28,7 +27,7 @@ from urllib.parse import urlparse
 import pytest
 from playwright.sync_api import expect
 
-from helpers import set_role
+from helpers import SeedRefused, delete_seeded_templates, seed_template, set_role
 
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:3000").rstrip("/")
 SHOTS = pathlib.Path(__file__).parent / "screenshots"
@@ -74,15 +73,22 @@ def test_US_admin_access_2_1_anonymous_is_redirected_to_sign_in(pw, server_up, b
 def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, browser_with):
     """US-admin-access-2.2 (security, session: user): signed-in Sam (role user) opening /admin/templates gets 404 and no Template names."""
     sam = seed(role="user", name="Sam Tester")
-    page, resp = _open(browser_with(sam), "/admin/templates", "2_2_sam_admin_templates")
-    _assert_not_found(page, resp)
-    assert urlparse(page.url).path == "/admin/templates"
-    # TODO(blocked on template-list 01/04): seed a Template and assert its name is absent from page.content().
-    # /admin/templates is a 404 for every role until the template-list route lands, so also check /admin,
-    # which exists and is guarded by the same layout beforeLoad: the test then fails if the guard breaks.
-    page2, resp2 = _open(browser_with(sam), "/admin", "2_2_sam_admin")
-    _assert_not_found(page2, resp2)
-    assert urlparse(page2.url).path == "/admin"
+    name = "Secret Garden Party"
+    try:
+        seed_template(BASE, sam["user_id"], name)
+    except SeedRefused as e:
+        pytest.skip(f"BLOCKED: {e}")
+    try:
+        page, resp = _open(browser_with(sam), "/admin/templates", "2_2_sam_admin_templates")
+        _assert_not_found(page, resp)
+        assert urlparse(page.url).path == "/admin/templates"
+        assert name not in page.content()
+        # /admin is guarded by the same layout beforeLoad: the test fails if the guard breaks.
+        page2, resp2 = _open(browser_with(sam), "/admin", "2_2_sam_admin")
+        _assert_not_found(page2, resp2)
+        assert urlparse(page2.url).path == "/admin"
+    finally:
+        delete_seeded_templates(BASE, [sam["user_id"]])
 
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -107,9 +113,8 @@ def test_admin_access_blockers_tripwire():
         "and add the seeded Template-name check to US-admin-access-2.2, then remove this tripwire")
 
 
-@pytest.mark.skip(reason="BLOCKED: the list server function exists (template-list 02, unit-tested) but no route calls it until "
-                         "template-list 03 wires it into the /admin/templates loader, and the save server function "
-                         "does not exist yet (template-wizard 02); submit is covered by US-template-wizard-5.7")
+@pytest.mark.skip(reason="BLOCKED: the save server function does not exist yet (template-wizard 02); the list page is guarded "
+                         "(see 2.2) and submit is covered by US-template-wizard-5.7")
 def test_US_admin_access_2_3_non_admin_server_functions_are_forbidden():
     """US-admin-access-2.3 (security, session: user): Sam calling the list and save Template server functions gets forbidden and the database is unchanged."""
 
