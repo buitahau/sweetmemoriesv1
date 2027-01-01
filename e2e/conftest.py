@@ -21,8 +21,9 @@ def pw():
 
 
 # Signed-in scenarios seed a User and Session with helpers.seed_signed_in_session (ADR 0009) and skip as
-# BLOCKED without the seeding env vars (e2e/README.md, "Session seeding"). seed_signed_in_session(role="admin") and set_role share the
-# helpers._seed_config guard, so they only touch a local or allow-listed developer database.
+# BLOCKED without the seeding env vars (e2e/README.md, "Session seeding").
+# seed_signed_in_session(role="admin") and set_role share the helpers._seed_config
+# guard, so they only touch a local or allow-listed developer database.
 
 @pytest.fixture(scope="module")
 def browser(pw):

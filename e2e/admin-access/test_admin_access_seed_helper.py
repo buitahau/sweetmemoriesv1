@@ -46,16 +46,22 @@ def _user_insert(conn):
     return sql, params
 
 
+def _user_insert_value(conn, column):
+    sql, params = _user_insert(conn)
+    columns = [c.strip().strip('"') for c in sql[sql.index("(") + 1 : sql.index(")")].split(",")]
+    values = [v.strip() for v in sql[sql.index("VALUES (") + 8 : sql.rindex(")")].split(",")]
+    bound = iter(params)  # only %s placeholders consume params; literals (true) do not
+    return {c: next(bound) if v == "%s" else v for c, v in zip(columns, values)}[column]
+
+
 def test_default_role_is_user(fake_db):
     seeded = seed_signed_in_session(LOCAL)
-    sql, params = _user_insert(fake_db)
-    assert "role" in sql and params[3] == "user" and seeded["role"] == "user"
+    assert _user_insert_value(fake_db, "role") == "user" and seeded["role"] == "user"
 
 
 def test_admin_option_inserts_role_admin(fake_db):
     seeded = seed_signed_in_session(LOCAL, role="admin", name="Ada Admin")
-    _, params = _user_insert(fake_db)
-    assert params[3] == "admin" and seeded["role"] == "admin" and seeded["name"] == "Ada Admin"
+    assert _user_insert_value(fake_db, "role") == "admin" and seeded["role"] == "admin" and seeded["name"] == "Ada Admin"
     assert seeded["user_id"].startswith("e2e-user-")
 
 

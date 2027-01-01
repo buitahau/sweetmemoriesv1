@@ -1,6 +1,6 @@
 # 03 Grant procedure and e2e admin seeding
 
-**Status:** done
+**Status:** in progress (two verification items not run)
 **Side:** backend
 **Size:** S
 **Dependencies:** 01, 02
@@ -14,9 +14,9 @@
 
 ## Verification
 
-- [x] Following the doc locally grants and revokes Admin
+- [ ] Following the doc locally grants and revokes Admin (not run: no database available to the developer)
 - [x] The helper still refuses non-local databases
-- [x] Smoke e2e: a seeded Admin gets 200 on `/admin`, a seeded user gets 404
+- [ ] Smoke e2e: a seeded Admin gets 200 on `/admin`, a seeded user gets 404 (not run: skips as BLOCKED without `E2E_SEED_*`; run `pytest e2e/admin-access -rs -k '2_2 or 2_4'` against a local DB and `pnpm start`)
 
 ## Summary
 

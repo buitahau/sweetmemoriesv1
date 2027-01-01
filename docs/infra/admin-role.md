@@ -8,12 +8,12 @@ There is no UI for this (out of scope). The role is never writable from request 
 
 - The person must have signed in once (the User row is created by Google sign-in).
 - Use the right database: your own Neon branch locally, the shared `dev` branch for the dev Worker (see [dev-environment.md](dev-environment.md)). Take the connection string from your `.env` or the Neon console; never paste it into commits, issues or chat.
-- `user.role` is `'user'` (default) or `'admin'`. Match on the unique, lower-case `email`.
+- `user.role` is `'user'` (default) or `'admin'`. Match on `email` case-insensitively (it is unique, but casing may differ from what you type).
 
 ## Grant
 
 ```sql
-UPDATE "user" SET role = 'admin' WHERE email = 'ada@example.com' RETURNING id, email, role;
+UPDATE "user" SET role = 'admin' WHERE lower(email) = lower('ada@example.com') RETURNING id, email, role;
 ```
 
 Run it with `psql "$DATABASE_URL" -c '...'` or the Neon SQL editor. Exactly one row must come back; zero rows means the email is wrong or the person has not signed in yet.
@@ -21,7 +21,7 @@ Run it with `psql "$DATABASE_URL" -c '...'` or the Neon SQL editor. Exactly one 
 ## Revoke
 
 ```sql
-UPDATE "user" SET role = 'user' WHERE email = 'ada@example.com' RETURNING id, email, role;
+UPDATE "user" SET role = 'user' WHERE lower(email) = lower('ada@example.com') RETURNING id, email, role;
 ```
 
 After a revoke, `/admin/*` answers 404 to that User on the next request.
