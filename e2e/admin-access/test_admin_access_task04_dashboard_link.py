@@ -5,8 +5,10 @@ Written for task 04 (docs/tasks/admin-access/04-templates-link-on-dashboard.md):
 Case list (ID, type, session, script):
     1.1  happy     admin  Ada Admin sees a "Templates" link to /admin/templates on /dashboard
     1.2  security  user   Sam Tester (role user): no "Templates" in the server HTML or the page
-    1.3  edge      user   a newly signed-up User (default role, no role given to the seed): no Templates link
-Coverage gaps: none for US-admin-access-1; 1.3 uses the seed default role, which is what sign-up assigns.
+    1.3  edge      user   a newly signed-up User (role column left out of the INSERT, so the database DEFAULT applies): no Templates link
+Coverage gaps (spec gaps for a business analyst to add or waive): US-admin-access-1 has no failure-path scenario
+(for example the dashboard when the role lookup fails). Run live (local-db + pnpm start): 1.1, 1.2, 1.3 passed; screenshots checked.
+US-admin-access-1 lives in this file, not in test_admin_access.py (US-admin-access-2), one file per task.
 
 Signed-in scenarios skip as BLOCKED without the seed variables (e2e/README.md). Run against a local server:
     E2E_BASE_URL=http://localhost:3000 .venv-e2e/bin/pytest e2e/admin-access/test_admin_access_task04_dashboard_link.py -rs
@@ -27,6 +29,8 @@ def _open_dashboard(context, shot):
     SHOTS.mkdir(exist_ok=True)
     page.screenshot(path=str(SHOTS / f"{shot}.png"), full_page=True)
     assert resp is not None and resp.status == 200
+    # The 200 and URL check is what keeps an expired-session redirect to /sign-in from passing 1.2 and 1.3 by accident
+    # (the sign-in page has no Templates link either).
     assert page.url.rstrip("/").endswith("/dashboard")
     return page, resp
 
@@ -56,7 +60,7 @@ def test_US_admin_access_1_2_user_has_no_templates_link(auth_configured, seed, b
 
 def test_US_admin_access_1_3_new_user_has_no_templates_link(auth_configured, seed, browser_with):
     """US-admin-access-1.3 (edge, session: user): a newly signed-up User (default role) opening /dashboard has no Templates link."""
-    new_user = seed(name="Nina Newcomer")  # no role argument: the default role, as sign-up assigns
-    assert new_user["role"] == "user"
+    new_user = seed(role=None, name="Nina Newcomer")  # role column omitted: the DB default (drizzle/0001) applies
+    assert new_user["role"] == "user"  # read back from the row (RETURNING role), not the Python argument
     page, resp = _open_dashboard(browser_with(new_user), "1_3_new_user_dashboard")
     _assert_no_templates_link(page, resp)

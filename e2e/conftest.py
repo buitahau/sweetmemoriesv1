@@ -64,7 +64,7 @@ def auth_configured(pw, server_up):
 
 @pytest.fixture
 def seed():
-    """Factory: seed(name=..., role="user"|"admin") with cleanup; BLOCKED when seeding is unavailable."""
+    """Factory: seed(name=..., role="user"|"admin"|None); None leaves the role to the database default with cleanup; BLOCKED when seeding is unavailable."""
     created = []
 
     def make(role="user", **kwargs):
