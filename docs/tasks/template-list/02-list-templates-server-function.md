@@ -1,6 +1,6 @@
 # 02 List Templates server function
 
-**Status:** todo
+**Status:** done
 **Side:** backend
 **Size:** S
 **Dependencies:** 01, [admin-access 02](../admin-access/02-admin-guard-and-layout-route.md)
@@ -9,11 +9,11 @@
 
 ## Checklist
 
-- [ ] Admin-only function returning `id`, `name`, `status`, `blockCount` and `updatedAt`, sorted by `updatedAt` descending
+- [x] Admin-only function returning `id`, `name`, `status`, `blockCount` and `updatedAt`, sorted by `updatedAt` descending
 
 ## Verification
 
-- [ ] Unit tests: sort order, exact key set (no `created_by`, no email), forbidden for a non-admin, empty list
+- [x] Unit tests: sort order, exact key set (no `created_by`, no email), forbidden for a non-admin, empty list
 
 ## Unblocks
 
