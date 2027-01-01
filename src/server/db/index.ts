@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless'
+import { neon, neonConfig } from '@neondatabase/serverless'
 import { drizzle } from 'drizzle-orm/neon-http'
 
 /**
@@ -13,6 +13,19 @@ export function isDbConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL?.trim())
 }
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+const LOCAL_PROXY_PORT = 4444
+
+/**
+ * Where the Neon HTTP driver sends queries. A local Postgres (localhost, 127.0.0.1) only speaks the wire protocol, so
+ * it is reached through a local Neon HTTP proxy on port 4444 (docs/infra/local-development.md); every other host keeps
+ * the driver default (https://<host>/sql).
+ */
+export function neonFetchEndpoint(host: string): string {
+  if (LOCAL_HOSTS.has(host)) return `http://${host}:${LOCAL_PROXY_PORT}/sql`
+  return `https://${host}/sql`
+}
+
 export function getDb() {
   const url = process.env.DATABASE_URL
   if (!url) {
@@ -20,6 +33,7 @@ export function getDb() {
       'DATABASE_URL is not set. Set it in .env locally or as a Worker secret.',
     )
   }
+  neonConfig.fetchEndpoint = neonFetchEndpoint
   return drizzle(neon(url))
 }
 
