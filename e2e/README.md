@@ -37,7 +37,7 @@ python3 .claude/skills/webapp-testing/scripts/with_server.py --server "pnpm star
 
 The seeded scenarios use `helpers.seed_signed_in_session`, which inserts a User, Account and Session and signs the cookie. Env vars (scenarios skip as BLOCKED without them):
 
-- `E2E_SEED_DATABASE_URL`: your own Neon developer branch. The server talks Neon's SQL-over-HTTP protocol, so a plain local Postgres only works behind a local Neon HTTP proxy; a database on a local host such as localhost is accepted without the allow-list.
+- `E2E_SEED_DATABASE_URL`: your own Neon developer branch. The server talks Neon's SQL-over-HTTP protocol, so a plain local Postgres only works behind a local Neon HTTP proxy (`scripts/local-db.sh up` starts both, see [local-development](../docs/infra/local-development.md)); a database on a local host such as localhost is accepted without the allow-list.
 - `E2E_SEED_NEON_ENDPOINT`: that branch's `ep-...` endpoint id.
 - `E2E_BETTER_AUTH_SECRET` (or `BETTER_AUTH_SECRET`): must equal the server's secret.
 
