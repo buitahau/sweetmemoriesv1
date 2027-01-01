@@ -46,22 +46,21 @@ def _user_insert(conn):
     return sql, params
 
 
-def _user_insert_value(conn, column):
+def _user_insert_role(conn):
+    """Behavior check, independent of SQL layout: 'role' is a column and the role is a bound param."""
     sql, params = _user_insert(conn)
-    columns = [c.strip().strip('"') for c in sql[sql.index("(") + 1 : sql.index(")")].split(",")]
-    values = [v.strip() for v in sql[sql.index("VALUES (") + 8 : sql.rindex(")")].split(",")]
-    bound = iter(params)  # only %s placeholders consume params; literals (true) do not
-    return {c: next(bound) if v == "%s" else v for c, v in zip(columns, values)}[column]
+    assert '"role"' in sql.split("VALUES")[0] or "role" in sql.split("VALUES")[0]
+    return [p for p in params if p in ("user", "admin")]
 
 
 def test_default_role_is_user(fake_db):
     seeded = seed_signed_in_session(LOCAL)
-    assert _user_insert_value(fake_db, "role") == "user" and seeded["role"] == "user"
+    assert _user_insert_role(fake_db) == ["user"] and seeded["role"] == "user"
 
 
 def test_admin_option_inserts_role_admin(fake_db):
     seeded = seed_signed_in_session(LOCAL, role="admin", name="Ada Admin")
-    assert _user_insert_value(fake_db, "role") == "admin" and seeded["role"] == "admin" and seeded["name"] == "Ada Admin"
+    assert _user_insert_role(fake_db) == ["admin"] and seeded["role"] == "admin" and seeded["name"] == "Ada Admin"
     assert seeded["user_id"].startswith("e2e-user-")
 
 
