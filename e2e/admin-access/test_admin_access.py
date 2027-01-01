@@ -92,18 +92,18 @@ _BLOCKERS = ["template-list/01-template-table-and-migration.md", "template-list/
 
 
 def _blockers_landed():
-    """True once no dependency task still has Status todo; then the BLOCKED tests below must be written."""
+    """True once every dependency task is done; then the BLOCKED tests below must be written."""
     for rel in _BLOCKERS:
         text = (_ROOT / "docs" / "tasks" / rel).read_text()
-        if re.search(r"^\*\*Status:\*\*\s*todo", text, re.M):
+        if not re.search(r"^\*\*Status:\*\*\s*done", text, re.M):
             return False
     return True
 
 
-def test_US_admin_access_blocked_tests_are_still_blocked():
-    """Tripwire: fails when the dependency tasks leave `todo`, so the BLOCKED 2.3 test and the 2.2 Template-name check get written."""
+def test_admin_access_blockers_tripwire():
+    """Tripwire: fails when all four dependency tasks are `done`, so the BLOCKED 2.3 test and the 2.2 Template-name check get written."""
     assert not _blockers_landed(), (
-        "template-list 01/02/04 and template-wizard 02 are no longer todo: write the real US-admin-access-2.3 test "
+        "template-list 01/02/04 and template-wizard 02 are all done: write the real US-admin-access-2.3 test "
         "and add the seeded Template-name check to US-admin-access-2.2, then remove this tripwire")
 
 
