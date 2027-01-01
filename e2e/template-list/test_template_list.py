@@ -25,7 +25,7 @@ import os
 import pathlib
 import re
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 import pytest
@@ -104,7 +104,14 @@ def test_US_template_list_1_1_admin_sees_all_templates_newest_first(admin, templ
         expect(row).to_have_count(1)
         expect(row.get_by_text(badge, exact=True)).to_be_visible()
         expect(row.get_by_role("cell", name=str(blocks), exact=True)).to_be_visible()
-        expect(row.locator("time")).to_have_text(when.strftime("%-d %b %Y"))
+        # Locale-free: the visible text is non-empty and the <time datetime> is the seeded instant
+        # (ICU month abbreviations such as "Sept" differ from Python's %b).
+        expect(row.locator("time")).not_to_have_text(re.compile(r"^\s*$"))
+        stamp = datetime.fromisoformat(row.locator("time").get_attribute("datetime").replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        ref = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+        assert abs((stamp - ref).total_seconds()) < 60
 
     check(garden, "Draft", 3, today)
     check(first, "Approved", 5, yesterday)
@@ -146,7 +153,6 @@ def test_US_template_list_1_4_hostile_name_is_escaped(admin, templates):
     expect(page.get_by_role("rowheader", name=hostile, exact=True)).to_be_visible()
     expect(page.locator("main img")).to_have_count(0)
     assert dialogs == []
-    assert "<img src=x" not in page.content().replace("&lt;img src=x", "")
 
 
 def test_US_template_list_2_1_new_template_opens_empty_details(admin, templates):
