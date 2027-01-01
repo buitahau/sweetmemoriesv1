@@ -1,7 +1,9 @@
 """US-admin-access-2.1, 2.2, 2.4, 2.5 (docs/features/admin-access.md), one test per scenario.
 
 Written for task 02 (docs/tasks/admin-access/02-admin-guard-and-layout-route.md): the `requireAdmin` guard and
-the /admin layout route. Scenario 2.3 (Template server functions) belongs to later tasks and the
+the /admin layout route. Task 03 (03-grant-procedure-and-e2e-admin-seeding.md) added the admin seeding used
+by 2.4 and 2.5 (`seed(role="admin")` inserts the role directly instead of calling `set_role`) and the
+`server_up` gate on 2.1. Scenario 2.3 (Template server functions) belongs to later tasks and the
 US-admin-access-1 scenarios to task 04; the full suite is task 05.
 
 Case list (ID, type, session, script):
@@ -47,7 +49,7 @@ def _assert_not_found(page, resp):
     expect(page.get_by_role("heading", name="Admin", exact=True)).to_have_count(0)
 
 
-def test_US_admin_access_2_1_anonymous_is_redirected_to_sign_in(pw, browser_with):
+def test_US_admin_access_2_1_anonymous_is_redirected_to_sign_in(pw, server_up, browser_with):
     """US-admin-access-2.1 (security, session: public): a fresh browser opening /admin or /admin/templates lands on /sign-in, no admin content."""
     ctx = browser_with()
     for path, shot in (("/admin", "2_1_admin"), ("/admin/templates", "2_1_admin_templates")):
@@ -77,7 +79,7 @@ def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, bro
     page2, resp2 = _open(browser_with(sam), "/admin", "2_2_sam_admin")
     _assert_not_found(page2, resp2)
     assert urlparse(page2.url).path == "/admin"
-    # TODO(template-list task 02): once Templates exist, seed one and assert its name is absent from page.content().
+    # TODO(admin-access task 05): once Templates exist, seed one and assert its name is absent from page.content().
 
 
 def test_US_admin_access_2_4_admin_gets_200_no_store_noindex(auth_configured, seed, browser_with):
