@@ -10,6 +10,7 @@
 ## Checklist
 
 - [x] Admin-only function returning `id`, `name`, `status`, `blockCount` and `updatedAt`, sorted by `updatedAt` descending
+- [x] Reachable over HTTP as `GET /api/admin/templates` (401 signed out, 403 non-admin, no-store), so it ships in the build and can be checked on dev
 
 ## Verification
 
