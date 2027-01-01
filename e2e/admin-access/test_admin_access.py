@@ -3,7 +3,7 @@
 Written for task 02 (docs/tasks/admin-access/02-admin-guard-and-layout-route.md): the `requireAdmin` guard and
 the /admin layout route. Task 03 added the admin seeding used by 2.4 and 2.5 and the `server_up` gate on 2.1.
 The US-admin-access-1 scenarios are in test_admin_access_task04_dashboard_link.py (task 04). Task 05 is BLOCKED
-on template-list 01/02/04 and template-wizard 02 (see its status), so the Template-dependent checks are
+on template-wizard 02 (see its status), so the Template-dependent checks are
 explicit BLOCKED tests, not silent passes.
 
 Case list (ID, type, session, script):
@@ -92,13 +92,11 @@ def test_US_admin_access_2_2_non_admin_sees_not_found(auth_configured, seed, bro
 
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
-_BLOCKERS = ["template-list/01-template-table-and-migration.md", "template-list/02-list-templates-server-function.md",
-             "template-list/04-local-only-template-seed-helper.md",
-             "template-wizard/02-save-draft-server-function-with-revision-concurrency.md"]
+_BLOCKERS = ["template-wizard/02-save-draft-server-function-with-revision-concurrency.md"]
 
 
 def _blockers_landed():
-    """True once every dependency task is done; then the BLOCKED tests below must be written."""
+    """True once every dependency task is done; then the BLOCKED save test below must be written."""
     for rel in _BLOCKERS:
         text = (_ROOT / "docs" / "tasks" / rel).read_text()
         if not re.search(r"^\*\*Status:\*\*\s*done", text, re.M):
@@ -107,16 +105,65 @@ def _blockers_landed():
 
 
 def test_admin_access_blockers_tripwire():
-    """Tripwire: fails when all four dependency tasks are `done`, so the BLOCKED 2.3 test and the 2.2 Template-name check get written."""
+    """Tripwire: fails when template-wizard 02 is `done`, so the save half of US-admin-access-2.3 gets written."""
     assert not _blockers_landed(), (
-        "template-list 01/02/04 and template-wizard 02 are all done: write the real US-admin-access-2.3 test "
-        "and add the seeded Template-name check to US-admin-access-2.2, then remove this tripwire")
+        "template-wizard 02 is done: add the save Template server function check to US-admin-access-2.3, "
+        "then remove this tripwire")
 
 
-@pytest.mark.skip(reason="BLOCKED: the save server function does not exist yet (template-wizard 02); the list page is guarded "
-                         "(see 2.2) and submit is covered by US-template-wizard-5.7")
-def test_US_admin_access_2_3_non_admin_server_functions_are_forbidden():
-    """US-admin-access-2.3 (security, session: user): Sam calling the list and save Template server functions gets forbidden and the database is unchanged."""
+_HEX_ID = re.compile(r"[`\"']([a-f0-9]{64})[`\"']")
+_ASSET = re.compile(r"[A-Za-z0-9_./-]+\.js")
+
+
+def _server_fn_ids(request_ctx):
+    """Server function ids found in the public client bundle (HTML script tags plus the JS they reference)."""
+    html = request_ctx.get(f"{BASE}/").text()
+    seen, ids, queue = set(), set(), [m for m in re.findall(r'(?:src|href)="([^"]+\.js)"', html)]
+    while queue and len(seen) < 40:
+        ref = queue.pop(0)
+        url = ref if ref.startswith("http") else f"{BASE}/{ref.lstrip('./')}" if not ref.startswith("/") else f"{BASE}{ref}"
+        if url in seen:
+            continue
+        seen.add(url)
+        r = request_ctx.get(url)
+        if not r.ok:
+            continue
+        body = r.text()
+        ids.update(_HEX_ID.findall(body))
+        queue.extend(m for m in _ASSET.findall(body) if "assets/" in m)
+    return sorted(ids)
+
+
+def test_US_admin_access_2_3_non_admin_list_server_function_is_forbidden(auth_configured, seed, browser_with):
+    """US-admin-access-2.3 (security, session: user), list half: Sam calling the list Template server function directly gets 403 and no Template data. The save half is BLOCKED on template-wizard 02."""
+    sam = seed(role="user", name="Sam Tester")
+    ada = seed(role="admin", name="Ada Admin")
+    name = "Secret Garden Party"
+    try:
+        seed_template(BASE, ada["user_id"], name)
+    except SeedRefused as e:
+        pytest.skip(f"BLOCKED: {e}")
+    try:
+        ada_req, sam_req = browser_with(ada).request, browser_with(sam).request
+        ids = _server_fn_ids(sam_req)
+        if not ids:
+            pytest.skip("BLOCKED: no server function ids found in the client bundle (dev server ids are not hex)")
+        # Identify the list function: the one that returns the seeded Template name to an admin.
+        list_ids = [i for i in ids if name in ada_req.get(f"{BASE}/_serverFn/{i}").text()]
+        assert list_ids, "the list Template server function was not found: the admin call never returned the seeded name"
+        for fn_id in list_ids:
+            r = sam_req.get(f"{BASE}/_serverFn/{fn_id}")
+            assert r.status == 403, f"non-admin got {r.status}, expected 403"
+            assert name not in r.text()
+            assert "updatedAt" not in r.text() and "blockCount" not in r.text()
+    finally:
+        delete_seeded_templates(BASE, [ada["user_id"]])
+
+
+@pytest.mark.skip(reason="BLOCKED: the save server function does not exist yet (template-wizard 02); "
+                         "the list half of US-admin-access-2.3 is tested above and submit is covered by US-template-wizard-5.7")
+def test_US_admin_access_2_3_non_admin_save_server_function_is_forbidden():
+    """US-admin-access-2.3 (security, session: user), save half: Sam calling the save Template server function gets forbidden and the database is unchanged."""
 
 
 def test_US_admin_access_2_4_admin_gets_200_no_store_noindex(auth_configured, seed, browser_with):
