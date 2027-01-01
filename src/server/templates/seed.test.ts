@@ -1,8 +1,10 @@
 import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import { TEMPLATE_STATUSES } from '../db/schema/template'
 import { validateTemplateDefinition } from './definition'
 import {
@@ -62,8 +64,40 @@ describe('assertLocalDatabase', () => {
       expect.unreachable()
     } catch (e) {
       expect(e).toBeInstanceOf(SeedRefusedError)
-      expect((e as Error).message).not.toContain('db.example')
+      const msg = (e as Error).message
+      expect(msg).not.toContain('db.example')
+      if (url) expect(msg).not.toContain(String(url))
     }
+  })
+
+  describe('allow-listed Neon endpoint', () => {
+    const neon = (id: string) =>
+      url(`${id}.eu-central-1.aws.` + 'neon' + '.tech/db')
+
+    it('accepts the allow-listed endpoint, pooler or not', () => {
+      expect(() => assertLocalDatabase(neon('ep-a-1'), 'ep-a-1')).not.toThrow()
+      expect(() =>
+        assertLocalDatabase(neon('ep-a-1-pooler'), 'ep-a-1'),
+      ).not.toThrow()
+    })
+
+    it('refuses a different endpoint or an empty allow-list', () => {
+      expect(() => assertLocalDatabase(neon('ep-b-2'), 'ep-a-1')).toThrow(
+        SeedRefusedError,
+      )
+      expect(() => assertLocalDatabase(neon('ep-a-1'), '')).toThrow(
+        SeedRefusedError,
+      )
+      expect(() => assertLocalDatabase(neon('ep-a-1'))).toThrow(
+        SeedRefusedError,
+      )
+    })
+
+    it('does not let the allow-list open a non-Neon host', () => {
+      expect(() =>
+        assertLocalDatabase(url('ep-a-1.example.com/db'), 'ep-a-1'),
+      ).toThrow(SeedRefusedError)
+    })
   })
 })
 
@@ -78,7 +112,14 @@ describe('seedTemplate', () => {
       },
     )
     await expect(
-      seedTemplate(boom, base, url('x.' + 'neon' + '.tech/db')),
+      seedTemplate(
+        boom as unknown as PgDatabase<
+          PgQueryResultHKT,
+          Record<string, unknown>
+        >,
+        base,
+        url('x.' + 'neon' + '.tech/db'),
+      ),
     ).rejects.toBeInstanceOf(SeedRefusedError)
   })
 
@@ -144,6 +185,15 @@ describe('seedTemplate', () => {
 })
 
 describe('buildSeedContent', () => {
+  it('matches the golden fixture shared with the Python seeder', () => {
+    const golden = JSON.parse(
+      readFileSync(join(__dirname, 'seed.golden.json'), 'utf8'),
+    )
+    const out = buildSeedContent(golden.input)
+    expect(out.definition).toEqual(golden.definition)
+    expect(out.checkResult).toEqual(golden.checkResult)
+  })
+
   it('produces definitions that pass the validator', () => {
     for (const blockCount of [0, 1, 5, 20]) {
       const { definition } = buildSeedContent({

@@ -204,15 +204,27 @@ def set_role(user_id, role, base_url):
 # Template seeding (template-list e2e). Same check_seed_allowed guard as the session seeding above.
 # ---------------------------------------------------------------------------------------------
 TEMPLATE_STATUSES = ("draft", "in_review", "approved", "rejected")
+SEED_BLOCK_TYPES = ("text", "timeline", "gallery", "carousel", "photoGrid", "custom")
 
 
 def build_seed_content(block_count, block_types=None, script_error_on_block=None):
-    """Definition and check_result for a seeded Template; the same output as buildSeedContent in src/server/templates/seed.ts."""
-    if not 0 <= block_count <= 20:
-        raise ValueError("block_count must be 0 to 20")
-    if script_error_on_block is not None and not 0 <= script_error_on_block < block_count:
+    """Definition and check_result for a seeded Template; the same output as buildSeedContent in src/server/templates/seed.ts.
+
+    Parity is tested against the golden fixture src/server/templates/seed.golden.json (both sides assert it).
+    The error text is a placeholder until the ADR 0015 script checker lands; then it must match the checker's output.
+    """
+    if not isinstance(block_count, int) or isinstance(block_count, bool) or not 0 <= block_count <= 20:
+        raise ValueError("block_count must be an integer from 0 to 20")
+    if script_error_on_block is not None and (
+        not isinstance(script_error_on_block, int)
+        or isinstance(script_error_on_block, bool)
+        or not 0 <= script_error_on_block < block_count
+    ):
         raise ValueError("script_error_on_block must be a Block index")
     block_types = block_types or []
+    for btype in block_types:
+        if btype not in SEED_BLOCK_TYPES:
+            raise ValueError(f"unknown block type {btype!r}")
     blocks = []
     for i in range(block_count):
         btype = block_types[i] if i < len(block_types) else "text"

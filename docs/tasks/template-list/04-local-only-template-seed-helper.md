@@ -15,7 +15,12 @@
 - [x] Reconcile with `helpers.seed_template` in `e2e/helpers.py` (Python, used by task 05, leaves `check_result` NULL): either point that helper at this one or have it write the same `check_result` and validator-approved definitions, so there is one seeding path
 - [x] Shares the existing refusal of non-local databases. It is never reachable from a production route
 
-## Verification
+## Notes
+
+- The e2e suites are Python and seed through `helpers.seed_template`; `buildSeedContent` (TypeScript) and `build_seed_content` (Python) stay identical through the golden fixture `src/server/templates/seed.golden.json`, asserted by `seed.test.ts` and `e2e/admin-access/test_seed_content_parity.py`.
+- The TypeScript guard matches `check_seed_allowed`: local host, or a Neon host whose endpoint id equals the allow-listed endpoint the caller passes in (the value of `E2E_SEED_NEON_ENDPOINT`).
+- `SEED_SCRIPT_ERROR` is a placeholder until the ADR 0015 script checker lands; it must then match the checker's real output.
+
 
 - [x] Unit tests: it refuses a non-local database URL; it creates one Template per status with the requested Block count; seeded definitions pass the validator; `updatedAt` ordering is honoured
 
