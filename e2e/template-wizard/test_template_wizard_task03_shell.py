@@ -107,10 +107,10 @@ def test_US_template_wizard_2_2_next_on_wrapper_opens_first_block(admin, templat
     _btn(page, "Next").click()
     page.wait_for_url(re.compile(rf"/admin/templates/{tid}/blocks/{BLOCK_1}$"))
     page.wait_for_load_state("networkidle")
-    expect(page.get_by_role("heading", level=1)).to_have_text("Hero")
+    expect(page.get_by_role("heading", level=1)).to_have_text(re.compile(r"^Block 1 · "))
+    expect(page.locator("[data-block-editor]")).to_have_count(1)
     expect(_btn(page, "Save")).to_be_enabled()  # the save from Next has finished
     _shot(page, "2_2_hero")  # taken once the body has settled
-    # TODO(task 06): assert against the real Hero Block editor once it replaces the placeholder h1.
     expect(page.get_by_role("heading", name="Gallery")).to_have_count(0)
     expect(page.get_by_role("link", name="Block 1 · Hero")).to_have_attribute("aria-current", "step")
 
