@@ -1,6 +1,6 @@
 # 05 Add Block picker
 
-**Status:** todo
+**Status:** in progress (manual check deferred until the picker is wired into the wizard, template-wizard task 07)
 **Side:** front-end
 **Size:** S
 **Dependencies:** 02, 03, Q-tb-mockups

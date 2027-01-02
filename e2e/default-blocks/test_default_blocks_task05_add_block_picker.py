@@ -4,7 +4,8 @@ The Add Block picker (src/components/add-block-picker.tsx) exists but nothing op
 wizard is template-wizard task 07. So the browser half of US-default-blocks-1.1 to 1.4 is BLOCKED (skipped
 below with the reason). The tests here run the real option list and preset factory
 (src/lib/block-picker.ts) under Node through tsx and cover the data half of those scenarios.
-US-default-blocks-1.5 and 1.6 (field-name validation) belong to the custom Block field editor, not this task.
+US-default-blocks-1.5 and 1.6 (field-name validation) belong to the custom Block field editor, not this task;
+their stubs live in test_default_blocks_task01_renderer.py, which also holds the coverage check for all IDs.
 Spec gap: no story has a security scenario for the picker; the failure test below is tied to the task.
 """
 import json
@@ -19,7 +20,8 @@ UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 _SCRIPT = r"""
 import { BLOCK_OPTIONS, createBlockFromOption } from '%s'
-const out = { options: BLOCK_OPTIONS, blocks: {} }
+import { HERO_PRESET } from '%s'
+const out = { options: BLOCK_OPTIONS, blocks: {}, preset: HERO_PRESET }
 for (const o of BLOCK_OPTIONS) out.blocks[o.id] = [createBlockFromOption(o.id, 3), createBlockFromOption(o.id, 3)]
 try { createBlockFromOption('nope', 0); out.unknown = 'no error' } catch (e) { out.unknown = String(e.message) }
 console.log(JSON.stringify(out))
@@ -31,7 +33,7 @@ def picker(tmp_path_factory):
     if not TSX.exists():
         pytest.skip("BLOCKED: node_modules missing (run pnpm install)")
     script = tmp_path_factory.mktemp("picker") / "run.mts"
-    script.write_text(_SCRIPT % (ROOT / "src/lib/block-picker.ts").as_posix())
+    script.write_text(_SCRIPT % ((ROOT / "src/lib/block-picker.ts").as_posix(), (ROOT / "src/server/render/presets.ts").as_posix()))
     r = run([str(TSX), str(script)])
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
@@ -50,14 +52,14 @@ def test_US_default_blocks_1_1_picker_dialog_in_wizard():
     pytest.skip("BLOCKED: picker is not wired into the wizard yet (template-wizard task 07)")
 
 
-def test_US_default_blocks_1_2_hero_option_creates_hero_block(picker):
-    """US-default-blocks-1.2: Hero gives Title, Subtitle (text) and Cover photo (photo) plus markup with {{title}} and {{coverPhoto.url}}."""
-    b = picker["blocks"]["hero"][0]
+def test_US_default_blocks_1_2_hero_option_copies_preset_into_new_block(picker):
+    """US-default-blocks-1.2: the Hero option copies HERO_PRESET into a new custom Block (preset content is asserted in task 03)."""
+    b, p = picker["blocks"]["hero"][0], picker["preset"]
     assert b["type"] == "custom"
-    assert [(f["name"], f["label"], f["type"]) for f in b["fields"]] == [
-        ("title", "Title", "text"), ("subtitle", "Subtitle", "text"), ("coverPhoto", "Cover photo", "photo"),
-    ]
-    assert "{{title}}" in b["markup"] and "{{coverPhoto.url}}" in b["markup"]
+    assert b["fields"] == p["fields"] and b["markup"] == p["markup"]
+    assert b["name"] == p["name"]
+    # Each call returns its own copy: the two Blocks are equal in value but separate objects.
+    assert picker["blocks"]["hero"][0]["id"] != picker["blocks"]["hero"][1]["id"]
 
 
 def test_US_default_blocks_1_3_photo_grid_has_no_fields_or_markup(picker):
@@ -83,12 +85,6 @@ def test_US_default_blocks_1_4_custom_blank_has_no_fields_and_empty_markup(picke
 def test_US_default_blocks_1_4_add_field_control_offers_three_types():
     """US-default-blocks-1.4 (browser half): Add field offers Text, Long text and Photo."""
     pytest.skip("BLOCKED: picker is not wired into the wizard yet (template-wizard task 07)")
-
-
-@pytest.mark.parametrize("sid", ["1.5", "1.6"])
-def test_US_default_blocks_field_name_validation_not_in_task_05(sid):
-    """US-default-blocks-%s: field-name validation belongs to the custom Block field editor, not the picker."""
-    pytest.skip("OUT OF SCOPE for task 05: covered in template-wizard task 08 e2e")
 
 
 def test_T05_every_option_returns_fresh_uuid_and_position(picker):
