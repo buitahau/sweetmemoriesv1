@@ -316,7 +316,7 @@ describe('privacy and environment', () => {
       i.replace(/\s+/g, ' '),
     )
     expect(imports).toEqual([
-      "import type { TemplateBlock, TemplateField, ValidDefinition } from '../templates/definition'",
+      "import type { TemplateBlock, TemplateField, ValidDefinition, } from '../templates/definition'",
     ])
     expect(src).not.toMatch(/\b(require|process|Buffer|window)\b/)
   })
