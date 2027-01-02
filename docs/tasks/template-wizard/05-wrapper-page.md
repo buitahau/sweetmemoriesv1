@@ -15,7 +15,8 @@
 ## Verification
 
 - [x] Vitest: values round-trip (mocked), the counter warns at 20 KB, a server class error is shown on the field
-- [ ] Manual on dev by a person with an admin account: reload keeps the values and the error cases behave (see [Verification on dev](#verification-on-dev-manual-real-admin-account); record who and the result there, then tick this line). The e2e cases 3.1 to 3.4, 2.3 and 2.5 are local-only (ADR 0009) and skip as BLOCKED on dev
+- [x] e2e run locally against the built Worker and a local Postgres: `e2e/template-wizard/test_template_wizard_task05_wrapper.py` 7 passed; whole `e2e/template-wizard` 41 passed, 13 skipped (BLOCKED on later tasks)
+- [ ] Manual on dev by a person with an admin account: reload keeps the values and the error cases behave (see [Verification on dev](#verification-on-dev-manual-real-admin-account); record who and the result there, then tick this line). The e2e cases 3.1 to 3.4, 2.3 and 2.5 are local-only (ADR 0009) and skip as BLOCKED on dev; they passed locally (see below)
 
 ## Verification on dev (manual, real admin account)
 
@@ -29,4 +30,4 @@ The seed helper is local-only (ADR 0009), so `e2e/template-wizard/test_template_
 6. 2.3 and 2.5: edit the CSS without saving, click Next (Block 1), check the change is saved, click Back and check classes and CSS are intact; reload to confirm.
 7. Signed out, `/admin/templates/<id>/wrapper` redirects to `/sign-in` (already confirmed anonymously by the tester at desktop, tablet and mobile widths).
 
-Result: not yet done. Record who ran these steps, the date and the outcome here.
+Owner: the maintainer with an admin account on dev (open item: assign a name here). Result: not yet done on dev (local e2e passed, see Verification). Record who ran these steps, the date and the outcome here.
