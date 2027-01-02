@@ -186,3 +186,126 @@ describe('TemplateBlockStep', () => {
     expect(document.querySelectorAll('[data-block-editor]')).toHaveLength(0)
   })
 })
+
+describe('TemplateBlockStep custom Block editor', () => {
+  const B3 = '55555555-5555-4555-8555-555555555555'
+  const custom: WizardTemplate = {
+    ...created,
+    definition: {
+      ...created.definition,
+      blocks: [
+        ...created.definition.blocks,
+        {
+          ...block(B3, 2, 'Hero', 'custom'),
+          markup: '<h1>{{title}}</h1>',
+          fields: [{ name: 'title', label: 'Title', type: 'text' }],
+        },
+      ],
+    },
+  }
+
+  it('is hidden for a Gallery Block', async () => {
+    setup(fakeSave())
+    await screen.findByLabelText('Name')
+    expect(document.querySelector('[data-custom-block-editor]')).toBeNull()
+    expect(screen.queryByLabelText('Markup')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add field' })).toBeNull()
+  })
+
+  it('adds, edits and removes fields, and saves them with the markup', async () => {
+    const save = fakeSave()
+    setup(save, B3, custom)
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Add field' }),
+    )
+    type(screen.getByLabelText('Field 2 name'), 'cover')
+    type(screen.getByLabelText('Field 2 label'), 'Cover')
+    await userEvent.selectOptions(
+      screen.getByLabelText('Field 2 type'),
+      'photo',
+    )
+    type(
+      screen.getByLabelText('Markup'),
+      '<img src="{{cover.url}}" alt="{{cover.alt}}">',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => expect(save).toHaveBeenCalled())
+    expect(save.mock.calls[0][0].definition.blocks[2]).toMatchObject({
+      markup: '<img src="{{cover.url}}" alt="{{cover.alt}}">',
+      fields: [
+        { name: 'title', label: 'Title', type: 'text' },
+        { name: 'cover', label: 'Cover', type: 'photo' },
+      ],
+    })
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove field 1' }),
+    )
+    expect(screen.queryByLabelText('Field 2 name')).toBeNull()
+    expect(
+      (screen.getByLabelText('Field 1 name') as HTMLInputElement).value,
+    ).toBe('cover')
+  })
+
+  it('updates the hint: photo fields list .url and .alt', async () => {
+    setup(fakeSave(), B3, custom)
+    await screen.findByLabelText('Markup')
+    const hint = () => document.querySelector('[data-markup-hint]')!.textContent
+    expect(hint()).toContain('{{title}}')
+    expect(hint()).not.toContain('.url')
+    await userEvent.selectOptions(
+      screen.getByLabelText('Field 1 type'),
+      'photo',
+    )
+    expect(hint()).toContain('{{title.url}}')
+    expect(hint()).toContain('{{title.alt}}')
+    expect(hint()).not.toContain('{{title}}')
+  })
+
+  it('shows duplicate-name and pattern errors from validation on the field', async () => {
+    setup(fakeSave(), B3, {
+      ...custom,
+      definition: {
+        ...custom.definition,
+        blocks: custom.definition.blocks.map((b) =>
+          b.id === B3
+            ? {
+                ...b,
+                fields: [
+                  { name: 'title', label: 'A', type: 'text' as const },
+                  { name: 'title', label: 'B', type: 'text' as const },
+                  { name: 'Title!', label: 'C', type: 'text' as const },
+                ],
+              }
+            : b,
+        ),
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Field names must be unique')).toBeTruthy()
+    expect(
+      screen.getByText(/Field name must start with a lowercase letter/),
+    ).toBeTruthy()
+    expect(
+      screen.getByLabelText('Field 2 name').getAttribute('aria-invalid'),
+    ).toBe('true')
+    expect(
+      screen.getByLabelText('Field 3 name').getAttribute('aria-invalid'),
+    ).toBe('true')
+    expect(
+      screen.getByLabelText('Field 1 name').getAttribute('aria-invalid'),
+    ).toBeNull()
+  })
+
+  it('is read-only with no add or remove when the Template is in review', async () => {
+    setup(fakeSave(), B3, { ...custom, status: 'in_review' })
+    await screen.findByLabelText('Markup')
+    expect(
+      (screen.getByLabelText('Markup') as HTMLTextAreaElement).readOnly,
+    ).toBe(true)
+    expect(
+      (screen.getByLabelText('Field 1 name') as HTMLInputElement).readOnly,
+    ).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Add field' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove field 1' })).toBeNull()
+  })
+})

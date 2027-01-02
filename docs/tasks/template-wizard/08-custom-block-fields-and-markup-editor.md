@@ -1,6 +1,6 @@
 # 08 Custom Block fields and markup editor
 
-**Status:** todo
+**Status:** in progress
 **Side:** front-end
 **Size:** M
 **Dependencies:** 06
@@ -9,10 +9,10 @@
 
 ## Checklist
 
-- [ ] Fields list for `custom` Blocks (name, label, type; add and remove)
-- [ ] Markup textarea with a hint listing the valid placeholders and where each may appear
-- [ ] Hidden for built-in Blocks
+- [x] Fields list for `custom` Blocks (name, label, type; add and remove)
+- [x] Markup textarea with a hint listing the valid placeholders and where each may appear
+- [x] Hidden for built-in Blocks
 
 ## Verification
 
-- [ ] Vitest: duplicate-name and `Title!` pattern errors; the hint updates (photo fields list `.url` and `.alt`); hidden for Gallery
+- [x] Vitest: duplicate-name and `Title!` pattern errors; the hint updates (photo fields list `.url` and `.alt`); hidden for Gallery

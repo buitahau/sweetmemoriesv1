@@ -6,6 +6,7 @@ import {
   CSS_MAX_BYTES,
   SCRIPT_MAX_BYTES,
 } from '../server/templates/definition'
+import { TemplateCustomBlockEditor } from './template-custom-block-editor'
 import { BLOCK_TYPE_LABELS } from '../lib/wizard-steps'
 
 /** Block step: name, classes, CSS and script of the one Block named by `blockId`. */
@@ -78,6 +79,14 @@ export function TemplateBlockStep({ blockId }: { blockId: string }) {
         readOnly={readOnly}
         onChange={(script) => set({ script })}
       />
+      {block.type === 'custom' ? (
+        <TemplateCustomBlockEditor
+          index={index}
+          fields={block.fields ?? []}
+          markup={block.markup ?? ''}
+          onChange={set}
+        />
+      ) : null}
     </div>
   )
 }
