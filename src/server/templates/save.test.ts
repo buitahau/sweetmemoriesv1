@@ -108,12 +108,22 @@ describe('saveTemplateDraft update', () => {
         name: 'A',
       }),
     )
-    expect(a).toEqual({ ok: true, id: created.id, revision: 1 })
+    expect(a).toEqual({
+      ok: true,
+      id: created.id,
+      revision: 1,
+      checkResult: {},
+    })
     const b = await saveTemplateDraft(
       req,
       payload({ id: created.id, expectedRevision: 1, name: 'B' }),
     )
-    expect(b).toEqual({ ok: true, id: created.id, revision: 2 })
+    expect(b).toEqual({
+      ok: true,
+      id: created.id,
+      revision: 2,
+      checkResult: {},
+    })
     expect((await row(created.id)).name).toBe('B')
   })
 
@@ -232,5 +242,139 @@ describe('loadTemplateForWizard', () => {
       (e: unknown) => e,
     )) as Response
     expect(thrown.status).toBe(403)
+  })
+})
+
+const BLOCK_ID = '22222222-2222-4222-8222-222222222222'
+const block = (over: Record<string, unknown> = {}) => ({
+  id: BLOCK_ID,
+  position: 0,
+  type: 'text',
+  name: 'Intro',
+  classes: '',
+  css: '',
+  compiledCss: 'client{}',
+  script: '',
+  ...over,
+})
+const withBlock = (over: Record<string, unknown> = {}, wrapper = {}) =>
+  payload({
+    definition: {
+      version: 1,
+      wrapper: {
+        classes: '',
+        css: '',
+        compiledCss: '',
+        script: '',
+        ...wrapper,
+      },
+      blocks: [block(over)],
+    },
+  })
+async function stored(id: string) {
+  const r = await client.query<{
+    check_result: Record<string, string[]> | null
+    definition: {
+      wrapper: { compiledCss: string }
+      blocks: { compiledCss: string; script: string }[]
+    }
+  }>('select check_result, definition from template where id = $1', [id])
+  return r.rows[0]
+}
+
+describe('saveTemplateDraft code checks', () => {
+  it('stores a bad script error, keeps the draft, and a fix clears it', async () => {
+    const bad = await saveTemplateDraft(
+      req,
+      withBlock({ script: "fetch('/x')" }),
+    )
+    if (!bad.ok) throw new Error('save should succeed')
+    expect(bad.checkResult!['blocks.0.script']?.[0]).toContain(
+      'fetch is not allowed',
+    )
+    const s1 = await stored(bad.id)
+    expect(s1.check_result?.['blocks.0.script']).toEqual(
+      bad.checkResult!['blocks.0.script'],
+    )
+    expect(s1.definition.blocks[0].script).toBe("fetch('/x')")
+
+    const fixed = await saveTemplateDraft(req, {
+      ...withBlock({ script: "root.classList.add('ready')" }),
+      id: bad.id,
+      expectedRevision: bad.revision,
+    })
+    if (!fixed.ok) throw new Error('save should succeed')
+    expect(fixed.checkResult).toEqual({})
+    expect((await stored(bad.id)).check_result).toEqual({})
+  })
+
+  it('persists compiledCss computed on the server and ignores the client value', async () => {
+    const res = await saveTemplateDraft(
+      req,
+      withBlock({ css: 'p { color: red }' }, { css: 'p { color: blue }' }),
+    )
+    if (!res.ok) throw new Error()
+    const s = await stored(res.id)
+    expect(s.definition.blocks[0].compiledCss).toContain(
+      `[data-sm-block="${BLOCK_ID}"]`,
+    )
+    expect(s.definition.blocks[0].compiledCss).not.toContain('client')
+    expect(s.definition.wrapper.compiledCss).toContain('[data-sm-template]')
+  })
+
+  it('stores CSS errors per path and leaves compiledCss empty for the failed field', async () => {
+    const res = await saveTemplateDraft(
+      req,
+      withBlock({ css: '@import url(https://evil.example/x.css);' }),
+    )
+    if (!res.ok) throw new Error()
+    const s = await stored(res.id)
+    expect(s.check_result?.['blocks.0.css']?.[0]).toContain(
+      '@import is not allowed',
+    )
+    expect(s.definition.blocks[0].compiledCss).toBe('')
+  })
+
+  it('checks the wrapper script and custom Block markup', async () => {
+    const res = await saveTemplateDraft(
+      req,
+      payload({
+        definition: {
+          version: 1,
+          wrapper: {
+            classes: '',
+            css: '',
+            compiledCss: '',
+            script: 'document.cookie',
+          },
+          blocks: [
+            block({
+              type: 'custom',
+              markup: '<img src="x" onerror="alert(1)">',
+              fields: [],
+            }),
+          ],
+        },
+      }),
+    )
+    if (!res.ok) throw new Error()
+    expect(Object.keys(res.checkResult!).sort()).toEqual([
+      'blocks.0.markup',
+      'wrapper.script',
+    ])
+  })
+
+  it('a bad update keeps the error and bumps the revision', async () => {
+    const created = await saveTemplateDraft(req, withBlock())
+    if (!created.ok) throw new Error()
+    const res = await saveTemplateDraft(req, {
+      ...withBlock({ script: 'location.href = "x"' }),
+      id: created.id,
+      expectedRevision: 0,
+    })
+    expect(res).toMatchObject({ ok: true, revision: 1 })
+    expect((await stored(created.id)).check_result).toHaveProperty(
+      'blocks.0.script',
+    )
   })
 })
