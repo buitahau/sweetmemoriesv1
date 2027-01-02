@@ -56,3 +56,13 @@ Recommended answer: None in v1: keeps the CSP strict and avoids third-party requ
 Answer: None in v1: keeps the CSP strict and avoids third-party requests (same spirit as ADR 0005). (accepted as recommended, 2026-12-31)
 
 Status: answered.
+
+### Q-tb-transform: (ADR 0013) Should `transform`, `translate`, `scale` and negative margins be rejected on scope-root rules? They can move a Block's box over its neighbours.
+
+Options:
+- Reject them on scope-root rules
+- Allow them and rely on human review
+
+Recommended answer: Allow and rely on human review for now; containment already clips paint, so revisit if review misses overlaps.
+
+Status: open.

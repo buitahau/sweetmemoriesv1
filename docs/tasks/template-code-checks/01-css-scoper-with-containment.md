@@ -1,6 +1,6 @@
 # 01 CSS scoper with containment
 
-**Status:** done
+**Status:** in progress (Workers probe open)
 **Side:** backend
 **Size:** M
 **Dependencies:** ADR 0013 accepted ([0013](../../adr/0013-block-css-scoping-and-containment.md))

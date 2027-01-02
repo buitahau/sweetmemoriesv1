@@ -363,3 +363,20 @@ describe('review fixes', () => {
     expect(out).toContain('@keyframes \\31 a-b1')
   })
 })
+
+describe('scopeCss review fixes', () => {
+  it('rejects a type selector combined with a mapped root', () => {
+    for (const css of ['p:root {}', '*:root p {}', 'div.x:root > p {}']) {
+      rejects(css, /type selector cannot be combined/)
+    }
+  })
+  it('accepts empty declarations (double semicolons)', () => {
+    expect(ok('p { color: red;; }')).toBe(`${S} p{color:red}`)
+  })
+  it('rejects keyframe names that are animation keywords', () => {
+    rejects(
+      '@keyframes ease { from { opacity: 0 } } div { animation: 1s ease }',
+      /animation keyword/,
+    )
+  })
+})

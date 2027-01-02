@@ -2,7 +2,8 @@
 // CSS, rejects everything that could escape its Block (or the wrapper) and returns
 // the same CSS with every selector prefixed by the scope element. Pure: no I/O.
 //
-// Runs on Cloudflare Workers: css-tree is plain JS (no Node APIs, no eval).
+// Workers: css-tree is plain JS (no eval), but its ESM data entry uses require() of
+// mdn-data JSON. Not yet verified on the Nitro cloudflare-module build (see task 01).
 import * as csstree from 'css-tree'
 import type { CssNode } from 'css-tree'
 import { PHOTO_PREFIX } from '../photo-prefix'
@@ -36,6 +37,14 @@ const DENIED_FUNCTIONS = new Set([
 ])
 const DENIED_PSEUDO_CLASSES = new Set(['host', 'host-context', 'scope'])
 const DENIED_PSEUDO_ELEMENTS = new Set(['slotted', 'part'])
+// Identifiers with a meaning inside `animation`; a keyframe name equal to one would be
+// renamed in keyword position, so such names are rejected.
+const ANIMATION_KEYWORDS = new Set([
+  'none', 'ease', 'ease-in', 'ease-out', 'ease-in-out', 'linear', 'step-start',
+  'step-end', 'infinite', 'normal', 'reverse', 'alternate', 'alternate-reverse',
+  'forwards', 'backwards', 'both', 'running', 'paused', 'initial', 'inherit',
+  'unset', 'revert', 'revert-layer',
+])
 const ROOT_TYPES = new Set(['html', 'body'])
 
 /** Decodes CSS escapes (`\62 ody` -> `body`) and lowercases, so names compare reliably. */
@@ -249,6 +258,13 @@ export function scopeCss(css: string, scope: CssScope): ScopeCssResult {
     }
     // Replace the mapped root by the scope element.
     const first = compounds[0]
+    if (first.some((n) => !topLevel.has(n) && n.type === 'TypeSelector')) {
+      fail(
+        'A type selector cannot be combined with :root, html or body in one compound',
+        sel,
+      )
+      return false
+    }
     const out: CssNode[] = [{ type: 'Raw', value: scopeSel } as CssNode]
     for (const n of first) if (!topLevel.has(n)) out.push(n)
     const rest = nodes.slice(first.length)
@@ -280,12 +296,22 @@ export function scopeCss(css: string, scope: CssScope): ScopeCssResult {
   }
 
   function checkBlock(block: csstree.Block, selfScoped: boolean) {
+    const strays: CssNode[] = []
     for (const n of block.children.toArray()) {
       if (n.type === 'Declaration') checkDeclaration(n, selfScoped)
+      else if (n.type === 'Raw' && n.value.trim() === ';') {
+        // stray semicolon (`color: red;;`): drop it
+        strays.push(n)
+      }
       else if (n.type === 'Rule') fail('Nested rules are not allowed', n)
       else if (n.type === 'Atrule')
         fail(`@${norm(n.name)} is not allowed inside a rule`, n)
       else fail('CSS parse error: unexpected content in rule', n)
+    }
+    if (strays.length > 0) {
+      block.children.fromArray(
+        block.children.toArray().filter((n) => !strays.includes(n)),
+      )
     }
   }
 
@@ -318,6 +344,11 @@ export function scopeCss(css: string, scope: CssScope): ScopeCssResult {
         (id.type !== 'Identifier' && id.type !== 'String')
       ) {
         fail('CSS parse error: invalid @keyframes', at)
+        return
+      }
+      const kf = id.type === 'Identifier' ? id.name : id.value
+      if (id.type === 'Identifier' && ANIMATION_KEYWORDS.has(norm(kf))) {
+        fail(`@keyframes name "${kf}" is an animation keyword`, at)
         return
       }
       if (id.type === 'Identifier') id.name = renamed(id.name)
