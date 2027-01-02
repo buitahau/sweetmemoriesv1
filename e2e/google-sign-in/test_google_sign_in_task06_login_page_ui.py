@@ -147,6 +147,31 @@ def test_US_google_sign_in_1_5_mobile(open_ctx):
     _shot(page, "US-google-sign-in-1.5_mobile_375")
 
 
+def test_US_google_sign_in_1_5_mobile_padding_with_classic_scrollbar(pw):
+    """US-google-sign-in-1.5 (story US-google-sign-in-1): at 375px with a visible scrollbar the heading text and the card keep 16px+ padding on both sides."""
+    b = pw.chromium.launch(ignore_default_args=["--hide-scrollbars"], args=["--disable-features=OverlayScrollbar"])
+    try:
+        page = b.new_page(viewport={"width": 375, "height": 812})
+        _goto_sign_in(page)
+        m = page.evaluate(
+            """() => {
+              const h = document.querySelector('h1');
+              const r = document.createRange(); r.selectNodeContents(h);
+              const rects = [...r.getClientRects()];
+              const card = document.querySelector('main button').closest('div').getBoundingClientRect();
+              return {cw: document.documentElement.clientWidth,
+                      textLeft: Math.min(...rects.map(x => x.left)),
+                      textRight: Math.max(...rects.map(x => x.right)),
+                      cardLeft: card.left, cardRight: card.right};
+            }"""
+        )
+        pad = 16
+        assert m["textLeft"] >= pad and m["textRight"] <= m["cw"] - pad, m
+        assert m["cardLeft"] >= pad and m["cardRight"] <= m["cw"] - pad, m
+    finally:
+        b.close()
+
+
 def test_US_google_sign_in_1_6_reduced_motion(open_ctx):
     """US-google-sign-in-1.6 (story US-google-sign-in-1): reduced motion has no running animation, h1 and button opaque."""
     page = open_ctx(reduced_motion="reduce").new_page()

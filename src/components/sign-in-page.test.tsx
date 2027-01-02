@@ -8,12 +8,6 @@ describe('SignInPage', () => {
 
   const text = html.replace(/<[^>]+>/g, '|').replace(/&#x27;/g, "'")
 
-  it('keeps the heading within the viewport on narrow screens', () => {
-    const h1 = html.match(/<h1[^>]*class="([^"]*)"/)?.[1] ?? ''
-    expect(h1).toContain('text-[32px]')
-    expect(h1).toContain('break-words')
-  })
-
   it('renders one h1 "Welcome! Come on in."', () => {
     expect(html).toMatch(/<h1[^>]*>Welcome! Come on in\.<\/h1>/)
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)

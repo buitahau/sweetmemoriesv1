@@ -202,7 +202,7 @@ export function SignInPage({
           </a>
 
           <div className="animate-sm-rise sm-d1">
-            <h1 className="font-display text-[32px] font-bold leading-[1.05] tracking-tight text-balance break-words min-[420px]:text-[36px] md:text-5xl">
+            <h1 className="font-display text-[36px] font-bold leading-[1.05] tracking-tight md:text-5xl">
               Welcome! Come on in.
             </h1>
             <p className="text-ink-soft mt-3 text-[19px]">
