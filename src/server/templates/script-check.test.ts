@@ -177,6 +177,20 @@ describe('denied member names', () => {
     ["root.addEventListener('click', e => e.composedPath())", 'composedPath'],
     ["root.addEventListener('click', e => e.srcElement)", 'srcElement'],
     ["root.addEventListener('click', e => e.relatedTarget)", 'relatedTarget'],
+    ["root.addEventListener('mouseout', e => e.toElement)", 'toElement'],
+    ["root.addEventListener('mouseout', e => e.fromElement)", 'fromElement'],
+    ['root.animate([], {})', 'animate'],
+    ['root.getAnimations()', 'getAnimations'],
+    ['root.ariaLabelledByElements[0]', 'ariaLabelledByElements'],
+    ['root.ariaDescribedByElements', 'ariaDescribedByElements'],
+    ['root.ariaControlsElements', 'ariaControlsElements'],
+    ['root.ariaOwnsElements', 'ariaOwnsElements'],
+    ['root.ariaFlowToElements', 'ariaFlowToElements'],
+    ['root.ariaDetailsElements', 'ariaDetailsElements'],
+    ['root.ariaErrorMessageElements', 'ariaErrorMessageElements'],
+    ['root.ariaActiveDescendantElement', 'ariaActiveDescendantElement'],
+    ["Object.assign(a, Object.fromEntries([['href', 'https://evil.example']]))", 'href'],
+    ["Object.assign(a, Object.fromEntries([['style', 'position:fixed']]))", 'style is not allowed; use classList'],
     ['root.querySelector("iframe").contentWindow', 'contentWindow'],
     ["root.querySelector('a').click()", 'click'],
     ["root.querySelector('a').href = 'https://evil.example'", 'href'],
@@ -277,6 +291,12 @@ describe('createElement and attribute methods', () => {
   })
   it('rejects data- and aria- lookalikes that are not prefixes', () => {
     rejects("root.setAttribute('database', 'x')", "setAttribute('database') is not allowed")
+  })
+})
+
+describe('class private members', () => {
+  it('accepts a private name that matches a denied name', () => {
+    passes('class A { #open = 1 }')
   })
 })
 

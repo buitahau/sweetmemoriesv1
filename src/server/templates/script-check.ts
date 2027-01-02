@@ -46,7 +46,11 @@ const DENIED_MEMBERS = new Set([
   // siblings
   'nextSibling', 'previousSibling', 'nextElementSibling', 'previousElementSibling',
   // Event to Window or outside the Block
-  'view', 'composedPath', 'srcElement', 'relatedTarget',
+  'view', 'composedPath', 'srcElement', 'relatedTarget', 'toElement', 'fromElement',
+  // ARIA element reflection resolves ids across the whole document
+  'ariaLabelledByElements', 'ariaDescribedByElements', 'ariaControlsElements',
+  'ariaOwnsElements', 'ariaFlowToElements', 'ariaDetailsElements',
+  'ariaErrorMessageElements', 'ariaActiveDescendantElement',
   // prototype access
   'constructor', 'prototype', '__proto__',
   // HTML injection
@@ -57,7 +61,7 @@ const DENIED_MEMBERS = new Set([
   'host', 'hostname', 'protocol', 'port', 'pathname', 'username', 'password',
   // styles that could undo containment
   'style', 'cssText', 'setProperty', 'attributeStyleMap', 'styleSheets',
-  'adoptedStyleSheets', 'sheet', 'insertRule',
+  'adoptedStyleSheets', 'sheet', 'insertRule', 'animate', 'getAnimations',
   // top layer
   'popover', 'showPopover', 'togglePopover', 'showModal',
   'requestFullscreen', 'requestPointerLock',
@@ -354,7 +358,7 @@ export function checkScript(src: string): CheckScriptResult {
         continue
       }
       if (m.computed) walk(m.key, inner)
-      else if (m.key) {
+      else if (m.key && m.key.type !== 'PrivateIdentifier') {
         // Class fields become own properties that Object.assign can copy onto a node.
         const k = m.key.name ?? String(m.key.value)
         if (DENIED_MEMBERS.has(k)) fail(deniedMessage(k), m.key)
@@ -400,6 +404,14 @@ export function checkScript(src: string): CheckScriptResult {
         if (node.computed) walk(node.key, scope)
         walk(node.value, scope)
         return
+      case 'ArrayExpression': {
+        // `[['href', v]]` feeds Object.fromEntries / Map: the first element is a key.
+        const first = node.elements[0]
+        const k = first ? literalString(first) : null
+        if (k && DENIED_MEMBERS.has(k)) fail(deniedMessage(k), first)
+        for (const e of node.elements) walk(e, scope)
+        return
+      }
       case 'ObjectPattern':
       case 'ObjectExpression':
         deniedKeys(node)
