@@ -16,3 +16,4 @@
 ## Verification
 
 - [x] Vitest: duplicate-name and `Title!` pattern errors; the hint updates (photo fields list `.url` and `.alt`); hidden for Gallery
+- [x] E2E: `e2e/template-wizard/test_template_wizard_task08_custom_block_fields.py` (T08-1 to T08-7; the feature spec has no user story for custom Block fields, so cases come from this task). Run locally 8 passed (7 cases plus the coverage check), see `docs/infra/local-development.md`.
