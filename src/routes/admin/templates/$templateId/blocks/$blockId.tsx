@@ -1,8 +1,9 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
+import { TemplateBlockStep } from '../../../../../components/template-block-step'
 
 function BlockStep() {
-  const { name } = Route.useLoaderData()
-  return <h1 className="font-display text-2xl font-bold">{name}</h1>
+  const { blockId } = Route.useParams()
+  return <TemplateBlockStep blockId={blockId} />
 }
 
 export const Route = createFileRoute(
@@ -12,9 +13,8 @@ export const Route = createFileRoute(
   loader: async ({ params, parentMatchPromise }) => {
     const parent = await parentMatchPromise
     const blocks = parent.loaderData?.definition.blocks ?? []
-    const block = blocks.find((b) => b.id === params.blockId)
-    if (!block) throw notFound()
-    return { name: block.name }
+    if (!blocks.some((b) => b.id === params.blockId)) throw notFound()
+    return null
   },
   component: BlockStep,
 })

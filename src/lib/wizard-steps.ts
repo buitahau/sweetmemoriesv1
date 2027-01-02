@@ -1,6 +1,16 @@
 // Pure step logic for the Template wizard: step order, labels, paths and the state of
 // the Back/Next/Save bar. No I/O, no React.
-import type { TemplateBlock } from '../server/templates/definition'
+import type { BlockType, TemplateBlock } from '../server/templates/definition'
+
+/** Display label for each Block type. */
+export const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
+  text: 'Text',
+  timeline: 'Timeline',
+  gallery: 'Gallery',
+  carousel: 'Carousel',
+  photoGrid: '3×3 Photo Grid',
+  custom: 'Custom',
+}
 
 export type WizardStep =
   | { kind: 'details'; label: string }
