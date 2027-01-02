@@ -9,7 +9,9 @@ import type {
   ValidDefinition,
 } from '../templates/definition'
 
-export const PHOTO_PREFIX = '/placeholders/'
+import { PHOTO_PREFIX } from '../photo-prefix'
+
+export { PHOTO_PREFIX }
 
 /** Origins whose `https:` photo URLs are accepted. None in v1. */
 export const PHOTO_ORIGIN_ALLOWLIST: readonly string[] = []
