@@ -188,12 +188,12 @@ def test_US_default_blocks_1_6_invalid_field_name():
 
 def test_US_default_blocks_2_1_gallery_six_photos_with_alt():
     """US-default-blocks-2.1: Gallery preview shows 6 placeholder photos with non-empty alt."""
-    _blocked("placeholder data and photos (task 04) and the preview panel (template-preview 02); markup half is in test_default_blocks_task02_builtin_markup.py")
+    _blocked("the preview panel (template-preview 02); markup half is in test_default_blocks_task02_builtin_markup.py, data half in test_default_blocks_task04_placeholder_data.py")
 
 
 def test_US_default_blocks_2_2_photo_grid_nine_photos():
     """US-default-blocks-2.2: 3x3 Photo Grid preview shows exactly 9 photos."""
-    _blocked("placeholder data and photos (task 04) and the preview panel; markup half is in test_default_blocks_task02_builtin_markup.py")
+    _blocked("the preview panel (template-preview 02); markup half is in test_default_blocks_task02_builtin_markup.py, data half in test_default_blocks_task04_placeholder_data.py")
 
 
 def test_US_default_blocks_2_3_carousel_scrolls_horizontally():
@@ -203,7 +203,7 @@ def test_US_default_blocks_2_3_carousel_scrolls_horizontally():
 
 def test_US_default_blocks_2_4_hero_placeholder_cover_no_third_party():
     """US-default-blocks-2.4: Hero preview shows lorem title and the cover loads from /placeholders/ with no third-party request."""
-    _blocked("Hero preset (task 03), placeholder photos (task 04) and the preview panel")
+    _blocked("the preview panel (template-preview 02); data half is in test_default_blocks_task04_placeholder_data.py")
 
 
 def _spec_ids():

@@ -1,6 +1,6 @@
 # 04 Placeholder data and photos
 
-**Status:** todo
+**Status:** done
 **Side:** backend
 **Size:** S
 **Dependencies:** 01
@@ -9,10 +9,10 @@
 
 ## Checklist
 
-- [ ] Deterministic lorem per field type and per built-in type
-- [ ] 9 small photos served under `/placeholders/`
+- [x] Deterministic lorem per field type and per built-in type
+- [x] 9 small photos served under `/placeholders/`
 
 ## Verification
 
-- [ ] Unit tests: deterministic output, every URL under `/placeholders/`
-- [ ] Build check: `GET /placeholders/1.jpg` returns 200 from the Worker build
+- [x] Unit tests: deterministic output, every URL under `/placeholders/`
+- [x] Build check: `GET /placeholders/1.jpg` returns 200 from the Worker build
