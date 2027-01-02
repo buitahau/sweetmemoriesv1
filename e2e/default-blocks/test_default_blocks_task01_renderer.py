@@ -43,12 +43,16 @@ def render(tmp_path_factory):
     script = d / "run.mts"
     script.write_text(_SCRIPT % (ROOT / "src/server/render/render.ts").as_posix())
 
-    def go(blocks, data=None, wrapper_script=""):
-        payload = json.dumps({"definition": _definition(blocks, wrapper_script), "data": data or {}, "options": {}})
+    def raw(definition, data=None):
+        payload = json.dumps({"definition": definition, "data": data or {}, "options": {}})
         r = run([str(TSX), str(script), payload])
         assert r.returncode == 0, r.stderr
         return json.loads(r.stdout)
 
+    def go(blocks, data=None, wrapper_script=""):
+        return raw(_definition(blocks, wrapper_script), data)
+
+    go.raw = raw
     return go
 
 
@@ -91,27 +95,44 @@ def test_T01_V2a_classes_escaped_and_block_order(render):
 
 
 def test_T01_V2b_unknown_placeholder_renders_empty(render):
+    """Task 01 verification: a placeholder with no matching field renders as empty text."""
     out = render([_block("b1", markup="<p>[{{nope}}]</p>")])
     assert "<p>[]</p>" in out["html"]
 
 
 def test_T01_V2c_scripts_strict_and_root_bound(render):
-    """Task 01 verification: one script entry per script, wrapper first, strict mode, root bound to div[data-sm-root]."""
+    """Task 01 verification: one script entry per script, wrapper first, strict mode, root bound to its element."""
     out = render([_block("b1", script="a()"), _block("b2", 1, script="b()")], wrapper_script="w()")
     assert len(out["scripts"]) == 3
-    assert "w()" in out["scripts"][0]
-    assert all('"use strict"' in s and "(function (root)" in s for s in out["scripts"])
-    assert "[data-sm-root]" in out["scripts"][1]
+    for s, body in zip(out["scripts"], ["w()", "a()", "b()"]):
+        assert s.startswith('(function (root) {\n"use strict";\n' + body), s
+        assert re.search(r"\}\)\.call\(undefined, document\.querySelector\(", s), s
+    assert "[data-sm-template]" in out["scripts"][0]
+    assert '[data-sm-block="b1"] > [data-sm-root]' in out["scripts"][1]
+    assert '[data-sm-block="b2"] > [data-sm-root]' in out["scripts"][2]
 
 
 def test_T01_V3a_anchors_get_rel(render):
+    """Task 01 verification: every anchor gets rel="noopener noreferrer nofollow"."""
     out = render([_block("b1", markup='<a href="https://x.example">x</a>')])
     assert "noopener noreferrer nofollow" in out["html"]
 
 
+def test_T01_V3a_author_rel_is_overridden(render):
+    """Task 01 verification: an author-set rel="opener" cannot win over the forced rel (commit bac03df)."""
+    out = render([_block("b1", markup='<a href="https://x.example" rel="opener">x</a>')])
+    a = re.search(r"<a\b[^>]*>", out["html"]).group(0)
+    assert a.index('rel="noopener noreferrer nofollow"') < a.index('rel="opener"'), a  # first rel wins in the parser
+
+
 def test_T01_V3b_no_user_data_and_containment_css(render):
     """No created_by or User fields in the output; the base containment rule is always emitted with !important."""
-    out = render([_text_block()], {"b1": {"body": "hello", "created_by": "u1", "email": "a@b.c"}})
+    definition_extra = {"created_by": "u1", "email": "a@b.c"}
+    blk = _text_block()
+    blk.update(definition_extra)
+    payload = _definition([blk])
+    payload.update(definition_extra)
+    out = render.raw(payload, {"b1": {"body": "hello", **definition_extra}})
     blob = json.dumps(out)
     assert "created_by" not in blob and "a@b.c" not in blob
     assert "!important" in out["css"] and "data-sm-block" in out["css"]
@@ -151,12 +172,17 @@ def test_US_default_blocks_1_4_custom_blank():
 
 
 def test_US_default_blocks_1_5_duplicate_field_name():
-    """US-default-blocks-1.5: a second field named `title` shows "Field names must be unique"."""
+    """US-default-blocks-1.5: a second field named `title` shows "Field names must be unique" (spec text, exact)."""
     _blocked("picker is default-blocks task 05 (field validation in the wizard is template-wizard task 08)")
 
 
 def test_US_default_blocks_1_6_invalid_field_name():
-    """US-default-blocks-1.6: field `Title!` shows the name-pattern message and the save is rejected."""
+    """US-default-blocks-1.6: field `Title!` shows "Field names start with a lowercase letter and use only letters and digits (up to 40)", and the save is rejected.
+
+    SPEC GAP: the validator (src/server/templates/definition.ts:150) emits "Field name must start with a lowercase
+    letter, use only letters and digits, and be at most 40 characters". Spec and validator must be aligned
+    before task 06 fills this test in.
+    """
     _blocked("picker is default-blocks task 05")
 
 
