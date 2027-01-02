@@ -33,10 +33,16 @@ Option 1.
   - static `href`: relative, `#…`, `https:` or `mailto:` only
   - static `src`: the app placeholder or photo path only
   - any other scheme is an error
+- **Additional rules (checker behavior, recorded for the renderer, builder UI and e2e):**
+  - HTML comments are rejected.
+  - Protocol-relative `href` values (`//host`, `\\host`) are rejected.
+  - Static `src` must stay under `/placeholders/` after the URL is resolved, so `..`, `%2e%2e` and `.%2e` are rejected.
+  - Duplicate attributes are rejected (`Duplicate attribute X`), because parsers disagree on which copy wins.
 - **Placeholders:**
   - only in the ADR 0012 positions, with double-quoted attributes
   - must reference an existing field of the right type (`.url` and `.alt` on photo fields only)
   - never inside tag or attribute names
+  - strict grammar `{{name}}` / `{{name.url}}` / `{{name.alt}}`: no spaces, no extra braces
 
 ## Consequences
 
