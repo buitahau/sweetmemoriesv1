@@ -1,6 +1,6 @@
 # Feature: default-blocks
 
-**Status:** todo
+**Status:** in progress
 **Side:** both
 - backend (shared pure module): renderer, built-in markup, Hero preset, placeholder data and bundled photos served under `/placeholders/`.
 - front-end: the Add Block picker.
