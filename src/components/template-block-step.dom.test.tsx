@@ -296,6 +296,43 @@ describe('TemplateBlockStep custom Block editor', () => {
     ).toBeNull()
   })
 
+  it('drops stale field errors when a field is removed, and links the hint to Markup', async () => {
+    setup(fakeSave(), B3, {
+      ...custom,
+      definition: {
+        ...custom.definition,
+        blocks: custom.definition.blocks.map((b) =>
+          b.id === B3
+            ? {
+                ...b,
+                fields: [
+                  { name: 'title', label: 'A', type: 'text' as const },
+                  { name: 'title', label: 'B', type: 'text' as const },
+                  { name: 'Title!', label: 'C', type: 'text' as const },
+                ],
+              }
+            : b,
+        ),
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
+    await screen.findByText('Field names must be unique')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove field 1' }),
+    )
+    expect(screen.queryByText('Field names must be unique')).toBeNull()
+    expect(
+      screen.getByLabelText('Field 2 name').getAttribute('aria-invalid'),
+    ).toBeNull()
+    const hintId = document.querySelector('[data-markup-hint]')!.id
+    expect(
+      screen.getByLabelText('Markup').getAttribute('aria-describedby'),
+    ).toContain(hintId)
+    expect(
+      screen.getByLabelText('Field 1 label').getAttribute('aria-describedby'),
+    ).toContain('label-count')
+  })
+
   it('is read-only with no add or remove when the Template is in review', async () => {
     setup(fakeSave(), B3, { ...custom, status: 'in_review' })
     await screen.findByLabelText('Markup')

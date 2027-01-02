@@ -27,7 +27,7 @@ export function TemplateCustomBlockEditor({
   markup: string
   onChange: (patch: { fields?: TemplateField[]; markup?: string }) => void
 }) {
-  const { state, readOnly } = useWizard()
+  const { state, readOnly, clearErrors } = useWizard()
   const id = useId()
   const err = (key: string) => state.errors[`blocks.${index}.${key}`]
   const setField = (i: number, patch: Partial<TemplateField>) =>
@@ -46,6 +46,7 @@ export function TemplateCustomBlockEditor({
           const nameError = err(`fields.${i}.name`)
           const labelError = err(`fields.${i}.label`)
           const typeError = err(`fields.${i}.type`)
+          const entryError = err(`fields.${i}`)
           return (
             <div
               key={i}
@@ -87,12 +88,10 @@ export function TemplateCustomBlockEditor({
                 value={f.label}
                 readOnly={readOnly}
                 aria-invalid={labelError ? true : undefined}
-                aria-describedby={
-                  labelError ? `${id}-${i}-label-error` : undefined
-                }
+                aria-describedby={`${id}-${i}-label-count${labelError ? ` ${id}-${i}-label-error` : ''}`}
                 onChange={(e) => setField(i, { label: e.target.value })}
               />
-              <p className="text-sm">
+              <p id={`${id}-${i}-label-count`} className="text-sm">
                 {f.label.length} / {FIELD_LABEL_MAX}
               </p>
               {labelError ? (
@@ -113,6 +112,9 @@ export function TemplateCustomBlockEditor({
                 value={f.type}
                 disabled={readOnly}
                 aria-invalid={typeError ? true : undefined}
+                aria-describedby={
+                  typeError ? `${id}-${i}-type-error` : undefined
+                }
                 onChange={(e) =>
                   setField(i, { type: e.target.value as FieldType })
                 }
@@ -124,17 +126,28 @@ export function TemplateCustomBlockEditor({
                 ))}
               </select>
               {typeError ? (
-                <p role="alert" className="text-sm font-bold">
+                <p
+                  id={`${id}-${i}-type-error`}
+                  role="alert"
+                  className="text-sm font-bold"
+                >
                   {typeError}
+                </p>
+              ) : null}
+              {entryError ? (
+                <p role="alert" className="text-sm font-bold">
+                  {entryError}
                 </p>
               ) : null}
               {readOnly ? null : (
                 <button
                   type="button"
                   className="self-start underline"
-                  onClick={() =>
+                  onClick={() => {
+                    // Errors are keyed by row number, so they are stale once a row goes.
+                    clearErrors(`blocks.${index}.fields`)
                     onChange({ fields: fields.filter((_, j) => j !== i) })
-                  }
+                  }}
                 >
                   {`Remove field ${n}`}
                 </button>
@@ -167,9 +180,10 @@ export function TemplateCustomBlockEditor({
         max={MARKUP_MAX_BYTES}
         error={err('markup')}
         readOnly={readOnly}
+        describedBy={`${id}-markup-hint`}
         onChange={(m) => onChange({ markup: m })}
       />
-      <div data-markup-hint className="text-sm">
+      <div id={`${id}-markup-hint`} data-markup-hint className="text-sm">
         <p className="font-bold">Placeholders you can use</p>
         {hints.length === 0 ? (
           <p>Add a named field to get its placeholder.</p>

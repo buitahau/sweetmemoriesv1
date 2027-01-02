@@ -25,4 +25,13 @@ describe('markupHints', () => {
     expect(markupHints([{ name: '', type: 'text' }])).toEqual([])
     expect(markupHints([])).toEqual([])
   })
+
+  it('skips invalid names and repeated names', () => {
+    const hints = markupHints([
+      { name: 'title', type: 'text' },
+      { name: 'title', type: 'text' },
+      { name: 'Title!', type: 'text' },
+    ])
+    expect(hints.map((h) => h.placeholder)).toEqual(['{{title}}'])
+  })
 })

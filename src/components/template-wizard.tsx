@@ -30,6 +30,8 @@ type WizardContextValue = {
   readOnly: boolean
   /** Step pages edit the draft through this; the shell saves it. */
   updateDraft: (patch: Partial<WizardDraft>) => void
+  /** Drops the errors whose key is `prefix` or starts with `prefix.` (their rows changed). */
+  clearErrors: (prefix: string) => void
 }
 
 const WizardContext = createContext<WizardContextValue | null>(null)
@@ -315,6 +317,15 @@ export function TemplateWizard({
     })
   }
 
+  const clearErrors = (prefix: string) => {
+    const errors = Object.fromEntries(
+      Object.entries(stateRef.current.errors).filter(
+        ([k]) => k !== prefix && !k.startsWith(`${prefix}.`),
+      ),
+    )
+    setState({ ...stateRef.current, errors })
+  }
+
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
     try {
@@ -370,7 +381,7 @@ export function TemplateWizard({
   }
 
   return (
-    <WizardContext.Provider value={{ state, readOnly, updateDraft }}>
+    <WizardContext.Provider value={{ state, readOnly, updateDraft, clearErrors }}>
       <main className="bg-cream text-ink font-body min-h-screen px-4 py-8 text-[17px] leading-[1.55] md:px-8">
         <div className="mx-auto flex max-w-4xl flex-col gap-6">
           <StepIndicator
