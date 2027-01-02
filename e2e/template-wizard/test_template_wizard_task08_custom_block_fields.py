@@ -17,6 +17,7 @@ Needs the seed variables and `pnpm build && pnpm start` (e2e/README.md); skips a
 Run (see e2e/README.md for the venv): E2E_BASE_URL=http://localhost:3000 pytest e2e/template-wizard/test_template_wizard_task08_custom_block_fields.py -rs
 """
 import os
+import re
 import pathlib
 import uuid
 
@@ -128,7 +129,7 @@ def test_T08_2_remove_field(admin):
     page.get_by_role("button", name="Remove field 1").click()
     expect(page.get_by_label("Field 2 name", exact=True)).to_have_count(0)
     expect(page.get_by_label("Field 1 name", exact=True)).to_have_value("story")
-    expect(page.locator("[data-markup-hint]").get_by_text("{{title}}")).to_have_count(0)
+    expect(page.get_by_label("Markup", exact=True)).not_to_have_accessible_description(re.compile(r"\{\{title\}\}"))
     _save(page)
     expect(page.get_by_text("Saved", exact=True)).to_be_visible()
     page.reload(wait_until="networkidle")
@@ -141,19 +142,19 @@ def test_T08_2_remove_field(admin):
 def test_T08_3_hint_lists_placeholders_and_updates(admin):
     """T08-3 (happy, admin): the markup hint lists {{name}} for text and {{name.url}}, {{name.alt}} for photo, and follows edits."""
     _, page = _open(admin, ["custom"])
-    hint = page.locator("[data-markup-hint]")
-    expect(hint).to_contain_text("Add a named field to get its placeholder.")
+    hint = page.get_by_label("Markup", exact=True)
+    expect(hint).to_have_accessible_description(re.compile(re.escape("Add a named field to get its placeholder.")))
     _add_field(page, 1, "title", "Title", "text")
-    expect(hint).to_contain_text("{{title}}")
-    expect(hint).to_contain_text("in element text only")
-    expect(hint).not_to_contain_text("{{title.url}}")
+    expect(hint).to_have_accessible_description(re.compile(re.escape("{{title}}")))
+    expect(hint).to_have_accessible_description(re.compile(re.escape("in element text only")))
+    expect(hint).not_to_have_accessible_description(re.compile(re.escape("{{title.url}}")))
     page.get_by_label("Field 1 type", exact=True).select_option(label="Photo")
-    expect(hint).to_contain_text("{{title.url}}")
-    expect(hint).to_contain_text("{{title.alt}}")
-    expect(hint).not_to_contain_text("{{title}}")
+    expect(hint).to_have_accessible_description(re.compile(re.escape("{{title.url}}")))
+    expect(hint).to_have_accessible_description(re.compile(re.escape("{{title.alt}}")))
+    expect(hint).not_to_have_accessible_description(re.compile(re.escape("{{title}}")))
     page.get_by_label("Field 1 name", exact=True).fill("cover")
-    expect(hint).to_contain_text("{{cover.url}}")
-    expect(hint).not_to_contain_text("{{title.url}}")
+    expect(hint).to_have_accessible_description(re.compile(re.escape("{{cover.url}}")))
+    expect(hint).not_to_have_accessible_description(re.compile(re.escape("{{title.url}}")))
     _shot(page, "T08_3_hint")
 
 
@@ -188,7 +189,7 @@ def test_T08_6_hidden_for_built_in_block(admin):
     expect(page.get_by_role("group", name="Fields", exact=True)).to_have_count(0)
     expect(page.get_by_role("button", name="Add field")).to_have_count(0)
     expect(page.get_by_label("Markup", exact=True)).to_have_count(0)
-    expect(page.locator("[data-markup-hint]")).to_have_count(0)
+    expect(page.get_by_text("Placeholders you can use")).to_have_count(0)
     _shot(page, "T08_6_gallery")
 
 
@@ -213,5 +214,7 @@ def test_T08_7_read_only_in_review(admin):
 def test_template_wizard_task08_every_case_has_a_test():
     """Coverage: every case in the module docstring has a test."""
     names = [n for n in globals() if n.startswith("test_T08_")]
-    for i in range(1, 8):
+    ids = sorted({int(n) for n in re.findall(r"T08-(\d+)  ", __doc__)})
+    assert ids, "no case IDs parsed from the docstring"
+    for i in ids:
         assert any(n.startswith(f"test_T08_{i}_") for n in names), f"T08-{i} missing"
