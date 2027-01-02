@@ -36,6 +36,7 @@ from helpers import SeedRefused, delete_seeded_templates, modify_template, seed_
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:3000").rstrip("/")
 SHOTS = pathlib.Path(__file__).parent / "screenshots"
 BLOCK_1 = "00000000-0000-4000-8000-000000000001"
+BLOCK_2 = "00000000-0000-4000-8000-000000000002"
 CONFLICT = "This template was changed elsewhere. Reload to get the latest version."
 IN_REVIEW = "This template is in review and can no longer be edited"
 
@@ -107,11 +108,12 @@ def test_US_template_wizard_2_2_next_on_wrapper_opens_first_block(admin, templat
     _btn(page, "Next").click()
     page.wait_for_url(re.compile(rf"/admin/templates/{tid}/blocks/{BLOCK_1}$"))
     page.wait_for_load_state("networkidle")
-    expect(page.get_by_role("heading", level=1)).to_have_text("Block 1 · Hero")
-    expect(page.locator("[data-block-editor]")).to_have_count(1)
+    expect(page.get_by_role("heading", level=1)).to_have_text("Block 1 · Text")  # type label, not the name
+    expect(page.get_by_label("Name", exact=True)).to_have_count(1)  # one Block editor
+    expect(page.get_by_label("Name", exact=True)).to_have_value("Hero")
     expect(_btn(page, "Save")).to_be_enabled()  # the save from Next has finished
     _shot(page, "2_2_hero")  # taken once the body has settled
-    expect(page.get_by_role("heading", name="Gallery")).to_have_count(0)
+    expect(page.locator(f'[data-block-editor="{BLOCK_2}"]')).to_have_count(0)
     expect(page.get_by_role("link", name="Block 1 · Hero")).to_have_attribute("aria-current", "step")
 
 

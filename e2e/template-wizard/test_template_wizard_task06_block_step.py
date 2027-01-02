@@ -5,7 +5,7 @@ Case list (ID, type, session, script).
     COV  check  -      every scenario above has a test in this file
 Scenarios 2.2 (Next opens the first Block, only its editor) and 2.10 are already in test_template_wizard_task03_shell.py.
 Needs the seed variables and `pnpm build && pnpm start` (e2e/README.md); skips as BLOCKED otherwise. Screenshots: e2e/template-wizard/screenshots.
-Run (the local run used the system python3 instead of .venv-e2e): E2E_BASE_URL=http://localhost:3000 .venv-e2e/bin/pytest e2e/template-wizard/test_template_wizard_task06_block_step.py -rs
+Run: E2E_BASE_URL=http://localhost:3000 .venv-e2e/bin/pytest e2e/template-wizard/test_template_wizard_task06_block_step.py -rs
 """
 import os
 import pathlib
@@ -49,8 +49,10 @@ def test_US_template_wizard_4_4_block_fields_persist_for_block_1_only(admin):
     page.get_by_label("Script", exact=True).fill('root.dataset.ready = "1"')
     page.get_by_role("button", name="Save", exact=True).click()
     expect(page.get_by_text("Saved", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Save", exact=True)).to_be_enabled()
     expect(page.get_by_role("button", name="Back", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Next", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Submit for review")).to_have_count(0)  # Block 1 is not the last step
     expect(page.get_by_role("link", name="Block 1 · Intro")).to_have_attribute("aria-current", "step")
     _shot(page, "4_4_saved")
 
