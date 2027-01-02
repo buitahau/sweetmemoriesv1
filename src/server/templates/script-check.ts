@@ -62,7 +62,10 @@ const DENIED_MEMBERS = new Set([
   // messaging
   'sendBeacon', 'postMessage', 'open', 'importScripts',
   // attribute escape hatches
-  'setAttributeNS', 'setAttributeNode',
+  'setAttributeNS', 'setAttributeNode', 'getAttributeNode', 'getAttributeNodeNS',
+  'attributes', 'setNamedItem',
+  // legacy accessors that take a property name as a string
+  '__lookupGetter__', '__lookupSetter__', '__defineGetter__', '__defineSetter__',
 ])
 
 const ATTRIBUTE_METHODS = new Set(['setAttribute', 'toggleAttribute', 'removeAttribute'])
@@ -271,6 +274,8 @@ export function checkScript(src: string): CheckScriptResult {
       callee.type === 'Identifier' &&
       (callee.name === 'setTimeout' || callee.name === 'setInterval')
     ) {
+      // Only statically visible strings are caught here; a string held in a
+      // variable is stopped at runtime by the CSP (no 'unsafe-eval').
       const a = node.arguments[0]
       if (
         a &&
@@ -283,6 +288,7 @@ export function checkScript(src: string): CheckScriptResult {
     }
   }
 
+  /** Denied names as keys of an object pattern or object literal. */
   function deniedKeys(pattern: N) {
     for (const prop of pattern.properties) {
       if (prop.type !== 'Property') continue
@@ -316,6 +322,7 @@ export function checkScript(src: string): CheckScriptResult {
   function walkFunction(fn: N, scope: Scope) {
     const inner = new Scope(scope)
     if (fn.type === 'FunctionExpression' && fn.id) inner.names.add(fn.id.name)
+    if (fn.type !== 'ArrowFunctionExpression') inner.names.add('arguments')
     for (const p of fn.params) patternNames(p, inner.names)
     if (fn.body.type === 'BlockStatement') {
       collectVars(fn.body, inner.names)
@@ -357,21 +364,15 @@ export function checkScript(src: string): CheckScriptResult {
         fail('import() is not allowed', node)
         walk(node.source, scope)
         return
-      case 'Identifier':
-        if (
-          !handledIdents.has(node) &&
-          !scope.has(node.name) &&
-          !ALLOWED_GLOBALS.has(node.name)
-        ) {
+      case 'Identifier': {
+        if (handledIdents.has(node) || scope.has(node.name)) return
+        if (!ALLOWED_GLOBALS.has(node.name)) {
           fail(`${node.name} is not allowed`, node)
-        } else if (
-          !handledIdents.has(node) &&
-          !scope.has(node.name) &&
-          (node.name === 'document' || node.name === 'Object')
-        ) {
+        } else if (node.name === 'document' || node.name === 'Object') {
           fail(`${node.name} can only be used as ${node.name}.<allowed member>`, node)
         }
         return
+      }
       case 'MemberExpression':
         checkMember(node, scope)
         walk(node.object, scope)
@@ -387,6 +388,7 @@ export function checkScript(src: string): CheckScriptResult {
         walk(node.value, scope)
         return
       case 'ObjectPattern':
+      case 'ObjectExpression':
         deniedKeys(node)
         for (const prop of node.properties) walk(prop, scope)
         return

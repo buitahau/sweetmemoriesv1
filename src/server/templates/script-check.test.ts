@@ -203,6 +203,33 @@ describe('denied member names', () => {
     rejects('const { parentNode } = root', 'parentNode is not allowed')
     rejects("const { ['style']: s } = root", 'style is not allowed; use classList')
   })
+  it('rejects denied names as object literal keys', () => {
+    rejects("Object.assign(root, { innerHTML: '<b>x</b>' })", 'innerHTML is not allowed')
+    rejects("Object.assign(root.querySelector('a'), { href: 'https://evil.example' })", 'href is not allowed')
+    rejects("Object.assign(root, { ['innerHTML']: 'x' })", 'innerHTML is not allowed')
+    rejects("Object.assign(root, { 'innerHTML': 'x' })", 'innerHTML is not allowed')
+    rejects('const innerHTML = "x"; Object.assign(root, { innerHTML })', 'innerHTML is not allowed')
+  })
+  it('accepts object literals with harmless keys', () => {
+    passes('const o = { a: 1, ...{ b: 2 } }; Object.assign(root, o)')
+  })
+  it('rejects legacy accessors', () => {
+    rejects("root.__lookupSetter__('innerHTML').call(root, 'x')", '__lookupSetter__ is not allowed')
+    rejects("root.__lookupGetter__('parentNode').call(root)", '__lookupGetter__ is not allowed')
+    rejects("root.__defineGetter__('a', () => 1)", '__defineGetter__ is not allowed')
+    rejects("root.__defineSetter__('a', () => 1)", '__defineSetter__ is not allowed')
+  })
+  it('rejects attribute node routes', () => {
+    rejects("root.querySelector('a').getAttributeNode('href').value = 'x'", 'getAttributeNode is not allowed')
+    rejects("root.querySelector('a').attributes[0].value = 'x'", 'attributes is not allowed')
+    rejects("root.getAttributeNodeNS(null, 'href')", 'getAttributeNodeNS is not allowed')
+    rejects('root.attributes.setNamedItem(x)', 'setNamedItem is not allowed')
+  })
+  it('allows the implicit arguments binding in non-arrow functions only', () => {
+    passes('function f() { return arguments.length }; f()')
+    passes('const g = function () { return () => arguments[0] }; g()')
+    rejects('const h = () => arguments.length', 'arguments is not allowed')
+  })
   it('rejects optional chaining access', () => {
     rejects('root?.parentNode', 'parentNode is not allowed')
   })
