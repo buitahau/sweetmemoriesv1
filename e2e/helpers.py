@@ -327,6 +327,21 @@ def modify_template(base_url, template_id, status=None, add_block_named=None, re
             "WHERE id = %s RETURNING revision", (json.dumps(definition), status, template_id)).fetchone()[0]
 
 
+def set_custom_block_fields(base_url, template_id, fields, markup=None):
+    """Write fields (and optionally markup) straight into the first custom Block of a seeded Template; returns the new revision."""
+    import json
+
+    database_url, _ = _seed_config(base_url)
+    with _psycopg().connect(database_url, autocommit=True) as conn:
+        definition = conn.execute("SELECT definition FROM template WHERE id = %s", (template_id,)).fetchone()[0]
+        block = next(b for b in definition["blocks"] if b["type"] == "custom")
+        block["fields"] = fields
+        if markup is not None:
+            block["markup"] = markup
+        return conn.execute("UPDATE template SET definition = %s::jsonb, revision = revision + 1 WHERE id = %s RETURNING revision",
+                            (json.dumps(definition), template_id)).fetchone()[0]
+
+
 def delete_seeded_templates(base_url, created_by_ids):
     """Remove Templates created by the given seeded e2e Users (only ids starting with e2e-user-)."""
     database_url, _ = _seed_config(base_url)

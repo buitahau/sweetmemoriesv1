@@ -30,6 +30,7 @@ export function CodeField({
   max,
   error,
   readOnly,
+  describedBy,
   onChange,
 }: {
   label: string
@@ -37,6 +38,8 @@ export function CodeField({
   max: number
   error: string | undefined
   readOnly: boolean
+  /** Id of an extra element that describes the field, such as a hint. */
+  describedBy?: string
   onChange: (v: string) => void
 }) {
   const id = useId()
@@ -54,7 +57,7 @@ export function CodeField({
         value={value}
         readOnly={readOnly}
         aria-invalid={error ? true : undefined}
-        aria-describedby={`${id}-count${error ? ` ${id}-error` : ''}`}
+        aria-describedby={`${id}-count${error ? ` ${id}-error` : ''}${describedBy ? ` ${describedBy}` : ''}`}
         onChange={(e) => onChange(e.target.value)}
       />
       <p id={`${id}-count`} className="text-sm">
