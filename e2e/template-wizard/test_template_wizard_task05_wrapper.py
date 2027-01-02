@@ -8,7 +8,7 @@ Case list (ID, type, session, script). Every test is in this file.
     2.3  happy    admin  Wrapper input, Next to Block 1, Back: on /wrapper with classes and CSS intact
     2.5  happy    admin  unsaved Wrapper CSS + Next (Q-tb-next-saves = yes): saved, reload shows it
     COV  check    -      every scenario above has a test in this file
-Extra checks (not in the spec): 3.4 also asserts nothing is saved; 3.2 to 3.4 assert the revision is unchanged.
+Extra checks (not in the spec): 3.4 also asserts nothing is saved; 3.2 to 3.4 assert the revision is unchanged; 3.2 also checks that exactly 20 KB saves (boundary).
 SPEC GAP for the business analyst: US-template-wizard-3 promises "classes, CSS and a script", but no scenario covers the
 wrapper Script field (no round-trip, no over-the-limit failure). No tests are written for it here.
 Needs the seed variables and `pnpm build && pnpm start` (e2e/README.md). Screenshots: e2e/template-wizard/screenshots.

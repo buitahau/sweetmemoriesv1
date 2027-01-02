@@ -91,4 +91,4 @@ US-homepage-seo-2.5 (forwarded host ignored) always sends `X-Forwarded-Host: evi
 
 `e2e/template-wizard/test_template_wizard_task04_details.py` (task 04, Details page): US-template-wizard-1.1 to 1.5 and 2.6, plus a coverage check. Seed variables and `pnpm build && pnpm start` needed (skips as BLOCKED otherwise). 2.6 tests the browser Back button through router navigation (so the in-app dialog fires); the nav-link half is a BLOCKED stub because the wizard has no nav link out yet.
 
-`e2e/template-wizard/test_template_wizard_task05_wrapper.py` (task 05, Wrapper page): US-template-wizard-3.1 to 3.4 and 2.5, plus a coverage check. Same seed variables and `pnpm build && pnpm start`; the matching BLOCKED stubs in the task 02 file were removed.
+`e2e/template-wizard/test_template_wizard_task05_wrapper.py` (task 05, Wrapper page): US-template-wizard-3.1 to 3.4, 2.3 and 2.5, plus a coverage check. Same seed variables and `pnpm build && pnpm start`; the matching BLOCKED stubs in the task 02 file were removed.
