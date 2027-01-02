@@ -1,6 +1,6 @@
 # 01 Shared renderer with context-aware escaping
 
-**Status:** todo
+**Status:** done
 **Side:** backend
 **Size:** M
 **Dependencies:** ADR 0012 accepted ([0012](../../adr/0012-block-fields-markup-and-rendering.md)), [template-wizard 01](../template-wizard/01-template-definition-validator.md)
