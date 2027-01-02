@@ -294,6 +294,13 @@ def template_row(base_url, template_id):
                             (template_id,)).fetchone()
 
 
+def template_check_result(base_url, template_id):
+    """(check_result, definition) of one Template, or None (same seed guard)."""
+    database_url, _ = _seed_config(base_url)
+    with _psycopg().connect(database_url, autocommit=True) as conn:
+        return conn.execute("SELECT check_result, definition FROM template WHERE id = %s", (template_id,)).fetchone()
+
+
 def templates_by_creator(base_url, created_by):
     """(id, name, status) of every Template created by one seeded User, oldest first (same seed guard)."""
     database_url, _ = _seed_config(base_url)
