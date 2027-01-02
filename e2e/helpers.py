@@ -294,6 +294,13 @@ def template_row(base_url, template_id):
                             (template_id,)).fetchone()
 
 
+def template_submitted_at(base_url, template_id):
+    """submitted_at of one Template (None until it is submitted for review; same seed guard)."""
+    database_url, _ = _seed_config(base_url)
+    with _psycopg().connect(database_url, autocommit=True) as conn:
+        return conn.execute("SELECT submitted_at FROM template WHERE id = %s", (template_id,)).fetchone()[0]
+
+
 def template_check_result(base_url, template_id):
     """(check_result, definition) of one Template, or None (same seed guard)."""
     database_url, _ = _seed_config(base_url)

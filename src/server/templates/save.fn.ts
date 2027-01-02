@@ -26,3 +26,14 @@ export const getTemplateForWizard = createServerFn({ method: 'GET' })
       setResponseHeader(name, value),
     )
   })
+
+export const submitTemplateForReviewFn = createServerFn({ method: 'POST' })
+  .validator((data: unknown) => data)
+  .handler(async ({ data }) => {
+    const { getRequest, setResponseHeader } =
+      await import('@tanstack/react-start/server')
+    const { submitTemplateForReview } = await import('./submit')
+    return submitTemplateForReview(getRequest(), data, (name, value) =>
+      setResponseHeader(name, value),
+    )
+  })

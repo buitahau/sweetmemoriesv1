@@ -128,8 +128,9 @@ def is_create_result(result):
 
 def find_save_fn_ids(admin_req, base, ids, name="E2E Save Probe"):
     """Ids of the save Template function: POST-only (a GET is not 2xx) and answers a create with id + revision 0."""
-    # Review this probe whenever a second POST server function with side effects is added (today only
-    # saveTemplateDraftFn is POST): the probe POSTs a create Template payload to every POST-only id.
+    # Review this probe whenever another POST server function with side effects is added. Last checked with
+    # submitTemplateForReviewFn (second POST function): a create payload has no templateId, so it fails validation
+    # and writes nothing. The probe POSTs a create Template payload to every POST-only id.
     found = []
     for fn_id in ids:
         if admin_req.get(f"{base}/_serverFn/{fn_id}", headers=same_origin(base)).ok:
