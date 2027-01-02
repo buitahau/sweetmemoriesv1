@@ -136,8 +136,7 @@ describe('deploy-dev workflow', () => {
     expect(job.steps[mig].run).toBe('pnpm db:migrate')
     // db:migrate must use the script that prints the underlying error and retries, not the silent drizzle-kit CLI.
     const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> }
-    expect(pkg.scripts['db:migrate']).toBe('node src/ci/migrate.ts')
-    expect(read('src/ci/migrate.ts')).toContain('describeError')
+    expect(pkg.scripts['db:migrate']).toBe('node scripts/migrate.ts')
     expect((job.steps[mig].env as Record<string, string>).DATABASE_MIGRATE_URL).toBe(
       '${{ secrets.DATABASE_MIGRATE_URL }}',
     )

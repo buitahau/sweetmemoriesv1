@@ -14,7 +14,7 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node src/ci/migrate.ts",
+    "db:migrate": "node scripts/migrate.ts",
     "test": "vitest run"
   },
   "dependencies": {

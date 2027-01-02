@@ -54,7 +54,10 @@ def test_T02_V3a_db_scripts_and_drizzle_config_exist():
     """T02 checklist: db:generate and db:migrate scripts, drizzle config, and the three dependencies."""
     pkg = json.loads((ROOT / "package.json").read_text())
     assert pkg["scripts"]["db:generate"] == "drizzle-kit generate"
-    assert pkg["scripts"]["db:migrate"] == "drizzle-kit migrate"
+    assert pkg["scripts"]["db:migrate"] == "node scripts/migrate.ts"
+    script = (ROOT / "scripts/migrate.ts").read_text()
+    assert 'MIGRATIONS_FOLDER = "./drizzle"' in script.replace("'", '"')
+    assert "DATABASE_MIGRATE_URL || env.DATABASE_URL" in script
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
     for name in ("drizzle-orm", "drizzle-kit", "@neondatabase/serverless"):
         assert name in deps, f"{name} missing"
