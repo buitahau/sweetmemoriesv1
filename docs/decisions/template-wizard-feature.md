@@ -66,3 +66,15 @@ Recommended answer: Create mockups first for the wizard and preview layout (a tw
 Answer: Create mockups first for the wizard and preview layout (a two-pane editor plus preview is a layout decision). The list, picker and error states can use shadcn defaults. (accepted as recommended, 2026-12-31)
 
 Status: answered.
+
+### Q-tb-custom-block-stories: The spec lists custom Block fields and the markup editor in scope (line 18) but US-template-wizard-1 to 6 have no story for them. Which stories should cover them?
+
+Options:
+- Add stories (happy, failure, edge, security) for fields list and markup editor to the feature spec
+- Keep the task 08 checklist as the only source
+
+Recommended answer: Add stories, so e2e cases can be mapped to story IDs. Until then the task 08 e2e cases use the ID `T08-<n>`.
+
+Answer: (open)
+
+Status: open.
