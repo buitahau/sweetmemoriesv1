@@ -189,8 +189,8 @@ describe('denied member names', () => {
     ['root.ariaDetailsElements', 'ariaDetailsElements'],
     ['root.ariaErrorMessageElements', 'ariaErrorMessageElements'],
     ['root.ariaActiveDescendantElement', 'ariaActiveDescendantElement'],
-    ["Object.assign(a, Object.fromEntries([['href', 'https://evil.example']]))", 'href'],
-    ["Object.assign(a, Object.fromEntries([['style', 'position:fixed']]))", 'style is not allowed; use classList'],
+    ["Object.assign(a, Object.fromEntries([['href', 'https://evil.example']]))", 'href is not allowed as an entry key'],
+    ["Object.assign(a, Object.fromEntries([['style', 'position:fixed']]))", 'style is not allowed as an entry key; use classList'],
     ['root.querySelector("iframe").contentWindow', 'contentWindow'],
     ["root.querySelector('a').click()", 'click'],
     ["root.querySelector('a').href = 'https://evil.example'", 'href'],
@@ -214,15 +214,15 @@ describe('denied member names', () => {
     rejects('root[`innerHTML`] = "x"', 'innerHTML is not allowed')
   })
   it('rejects denied names through destructuring', () => {
-    rejects('const { parentNode } = root', 'parentNode is not allowed')
-    rejects("const { ['style']: s } = root", 'style is not allowed; use classList')
+    rejects('const { parentNode } = root', 'parentNode is not allowed as a key')
+    rejects("const { ['style']: s } = root", 'style is not allowed as a key; use classList')
   })
   it('rejects denied names as object literal keys', () => {
-    rejects("Object.assign(root, { innerHTML: '<b>x</b>' })", 'innerHTML is not allowed')
-    rejects("Object.assign(root.querySelector('a'), { href: 'https://evil.example' })", 'href is not allowed')
-    rejects("Object.assign(root, { ['innerHTML']: 'x' })", 'innerHTML is not allowed')
-    rejects("Object.assign(root, { 'innerHTML': 'x' })", 'innerHTML is not allowed')
-    rejects('const innerHTML = "x"; Object.assign(root, { innerHTML })', 'innerHTML is not allowed')
+    rejects("Object.assign(root, { innerHTML: '<b>x</b>' })", 'innerHTML is not allowed as a key')
+    rejects("Object.assign(root.querySelector('a'), { href: 'https://evil.example' })", 'href is not allowed as a key')
+    rejects("Object.assign(root, { ['innerHTML']: 'x' })", 'innerHTML is not allowed as a key')
+    rejects("Object.assign(root, { 'innerHTML': 'x' })", 'innerHTML is not allowed as a key')
+    rejects('const innerHTML = "x"; Object.assign(root, { innerHTML })', 'innerHTML is not allowed as a key')
   })
   it('accepts object literals with harmless keys', () => {
     passes('const o = { a: 1, ...{ b: 2 } }; Object.assign(root, o)')
@@ -245,9 +245,9 @@ describe('denied member names', () => {
     rejects('const h = () => arguments.length', 'arguments is not allowed')
   })
   it('rejects denied names as class field and method keys', () => {
-    rejects("class A { innerHTML = '<style>*{}</style>' }; Object.assign(root, new A())", 'innerHTML is not allowed')
-    rejects("class A { ['href'] = 'x' }; Object.assign(root, new A())", 'href is not allowed')
-    rejects('class A { open() {} }', 'open is not allowed')
+    rejects("class A { innerHTML = '<style>*{}</style>' }; Object.assign(root, new A())", 'innerHTML is not allowed as a key')
+    rejects("class A { ['href'] = 'x' }; Object.assign(root, new A())", 'href is not allowed as a key')
+    rejects('class A { open() {} }', 'open is not allowed as a key')
     passes('class A { label = 1 }; new A()')
   })
   it.each(['host', 'hostname', 'protocol', 'port', 'pathname', 'username', 'password', 'requestFullscreen', 'requestPointerLock'])(
@@ -291,6 +291,20 @@ describe('createElement and attribute methods', () => {
   })
   it('rejects data- and aria- lookalikes that are not prefixes', () => {
     rejects("root.setAttribute('database', 'x')", "setAttribute('database') is not allowed")
+  })
+})
+
+describe('entry keys and array literals', () => {
+  it('rejects a denied entry key in new Map', () => {
+    rejects("new Map([['href', x]])", 'href is not allowed as an entry key')
+  })
+  it('allows denied words elsewhere in an array literal', () => {
+    passes("const a = ['a', 'href']; const b = ['open', 'closed']; const c = ['src', 'alt']")
+    passes("['open', 'closed'].forEach(c => root.classList.remove(c))")
+    passes("const modes = ['view', 'grid']")
+  })
+  it('names the key as the problem for object literals', () => {
+    rejects("const o = { open: true }", 'open is not allowed as a key')
   })
 })
 

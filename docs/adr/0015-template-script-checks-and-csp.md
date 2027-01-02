@@ -50,7 +50,7 @@ Option 1, with no external libraries in v1 (Q-tb-libs).
   - attribute escape hatches: `setAttributeNS`, `setAttributeNode`, `getAttributeNode`, `getAttributeNodeNS`, `attributes`, `setNamedItem`
   - legacy accessors that take a property name as a string: `__lookupGetter__`, `__lookupSetter__`, `__defineGetter__`, `__defineSetter__`
 - **Open question (Q-tb-script-placement):** `insertAdjacentElement`, `before`, `after` and `replaceWith` can place nodes outside the Block root. They are not a read escape and are not denied yet.
-- **Denied names as keys** apply to object patterns, object literals, class fields or methods (private `#names` excepted) and a denied string literal as the first element of an array literal (so `Object.fromEntries([['href', v]])` is rejected). `Object.assign` or `Object.fromEntries` fed by `JSON.parse`, a runtime-built entry list or a class instance built in another way can still reach denied names; this joins the computed-key residual below and is left to review.
+- **Denied names as keys** apply to object patterns, object literals, class fields or methods (private `#names` excepted) and a denied string literal as the first element of an entry pair nested in an array literal (so `Object.fromEntries([['href', v]])` and `new Map([["href", v]])` are rejected; a plain `["open", "closed"]` is allowed). `Object.assign` or `Object.fromEntries` fed by `JSON.parse`, a runtime-built entry list or a class instance built in another way can still reach denied names; this joins the computed-key residual below and is left to review.
 - **Also denied:** dynamic `import()`, and a non-function first argument to `setTimeout` or `setInterval`.
 - **CSP** on the preview, and required later on the public origin:
   - `default-src 'none'`

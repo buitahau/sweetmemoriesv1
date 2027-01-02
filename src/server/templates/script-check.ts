@@ -164,6 +164,12 @@ function literalString(n: N): string | null {
   return null
 }
 
+function deniedKeyMessage(name: string, what = 'a key'): string {
+  return name === 'style'
+    ? `style is not allowed as ${what}; use classList`
+    : `${name} is not allowed as ${what}`
+}
+
 function deniedMessage(name: string): string {
   return name === 'style'
     ? 'style is not allowed; use classList'
@@ -299,7 +305,7 @@ export function checkScript(src: string): CheckScriptResult {
     for (const prop of pattern.properties) {
       if (prop.type !== 'Property') continue
       const k = prop.computed ? literalString(prop.key) : prop.key.name ?? String(prop.key.value)
-      if (k && DENIED_MEMBERS.has(k)) fail(deniedMessage(k), prop.key)
+      if (k && DENIED_MEMBERS.has(k)) fail(deniedKeyMessage(k), prop.key)
     }
   }
 
@@ -361,11 +367,11 @@ export function checkScript(src: string): CheckScriptResult {
       else if (m.key && m.key.type !== 'PrivateIdentifier') {
         // Class fields become own properties that Object.assign can copy onto a node.
         const k = m.key.name ?? String(m.key.value)
-        if (DENIED_MEMBERS.has(k)) fail(deniedMessage(k), m.key)
+        if (DENIED_MEMBERS.has(k)) fail(deniedKeyMessage(k), m.key)
       }
       if (m.computed) {
         const k = literalString(m.key)
-        if (k && DENIED_MEMBERS.has(k)) fail(deniedMessage(k), m.key)
+        if (k && DENIED_MEMBERS.has(k)) fail(deniedKeyMessage(k), m.key)
       }
       if (m.value) walk(m.value, inner)
     }
@@ -405,10 +411,14 @@ export function checkScript(src: string): CheckScriptResult {
         walk(node.value, scope)
         return
       case 'ArrayExpression': {
-        // `[['href', v]]` feeds Object.fromEntries / Map: the first element is a key.
-        const first = node.elements[0]
-        const k = first ? literalString(first) : null
-        if (k && DENIED_MEMBERS.has(k)) fail(deniedMessage(k), first)
+        // `[['href', v]]` feeds Object.fromEntries / Map: an entry pair's first element is a key.
+        // Only pairs nested in an array are checked; a plain `['open', 'closed']` is fine.
+        for (const entry of node.elements) {
+          if (entry?.type !== 'ArrayExpression') continue
+          const first = entry.elements[0]
+          const k = first ? literalString(first) : null
+          if (k && DENIED_MEMBERS.has(k)) fail(deniedKeyMessage(k, 'an entry key'), first)
+        }
         for (const e of node.elements) walk(e, scope)
         return
       }
