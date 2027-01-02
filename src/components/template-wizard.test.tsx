@@ -140,6 +140,13 @@ describe('WizardMessage', () => {
     expect(html).toContain('This template is in review')
   })
 
+  it('shows nothing for a rejected Template with no message', () => {
+    const html = renderToString(
+      <WizardMessage state={{ ...base, status: 'rejected' }} onReload={noop} />,
+    )
+    expect(html).toBe('')
+  })
+
   it('shows nothing for a draft Template with no message', () => {
     const html = renderToString(
       <WizardMessage state={{ ...base, status: 'draft' }} onReload={noop} />,
