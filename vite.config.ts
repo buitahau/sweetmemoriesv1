@@ -15,5 +15,5 @@ export default defineConfig(({ command }) => ({
     viteReact(),
     tailwindcss(),
   ],
-  test: { environment: 'node', include: ['src/**/*.test.{ts,tsx}'] },
+  test: { environment: 'node', include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'] },
 }))
