@@ -53,7 +53,7 @@ Admin seeding (admin-access task 03): `helpers.seed_signed_in_session(base_url, 
 
 On dev the `e2e/template-list` signed-in scenarios skip as BLOCKED (seeding is local-only). Verify the list on dev by hand with a real admin account: see "Verification on dev" in `docs/tasks/template-list/03-templates-list-page.md`.
 
-On dev the `e2e/template-wizard` signed-in scenarios skip as BLOCKED too. Verify by hand: see "Verification on dev" in `docs/tasks/template-wizard/03-wizard-shell-and-routing.md` and `docs/tasks/template-wizard/05-wrapper-page.md`. Run them locally as in `docs/infra/local-development.md` (`scripts/local-db.sh up`, `pnpm build`, `pnpm start` with local vars, then `pytest e2e/template-wizard -rs`).
+On dev the `e2e/template-wizard` signed-in scenarios skip as BLOCKED too. Verify by hand: see "Verification on dev" in `docs/tasks/template-wizard/03-wizard-shell-and-routing.md` and `docs/tasks/template-wizard/05-wrapper-page.md` and `docs/tasks/template-wizard/08-custom-block-fields-and-markup-editor.md`. Run them locally as in `docs/infra/local-development.md` (`scripts/local-db.sh up`, `pnpm build`, `pnpm start` with local vars, then `pytest e2e/template-wizard -rs`).
 
 `e2e/homepage-seo` has one test per US-homepage-seo scenario (1.1 to 5.2), plus the task 01 and 02 checks. Every request is public (no cookies). Scenarios read the raw HTML (no JavaScript), except 3.6, which loads `/` in Chromium and compares the live head with the raw HTML.
 
@@ -96,3 +96,5 @@ US-homepage-seo-2.5 (forwarded host ignored) always sends `X-Forwarded-Host: evi
 `e2e/template-wizard/test_template_wizard_task05_wrapper.py` (task 05, Wrapper page): US-template-wizard-3.1 to 3.4, 2.3 and 2.5, plus a coverage check. Same seed variables and `pnpm build && pnpm start`; the matching BLOCKED stubs in the task 02 file were removed.
 
 `e2e/template-wizard/test_template_wizard_task06_block_step.py` (task 06, Block step): US-template-wizard-4.4 (name, classes, CSS and script persist for Block 1, Block 2 unchanged) plus a coverage check; the 4.4 BLOCKED stub in the task 02 file was removed. Same seed variables and `pnpm build && pnpm start`. Scenario 2.2 in the task 03 file now asserts the real Block editor.
+
+`e2e/template-wizard/test_template_wizard_task08_custom_block_fields.py` (task 08, custom Block fields and markup editor): T08-1 to T08-7 (the feature spec has no user story for custom Block fields, so cases come from the task) plus a coverage check. Needs the seed variables and `pnpm build && pnpm start`; skips as BLOCKED on dev. Verify on dev by hand: see "Verification on dev" in `docs/tasks/template-wizard/08-custom-block-fields-and-markup-editor.md`.
