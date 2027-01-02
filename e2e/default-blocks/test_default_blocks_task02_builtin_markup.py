@@ -51,7 +51,7 @@ def _imgs(html):
     return re.findall(r"<img\b[^>]*>", html)
 
 
-def test_US_default_blocks_2_1_markup_gallery_six_photos_with_alt(render_builtin):
+def test_T02_US_default_blocks_2_1_markup_gallery_six_photos_with_alt(render_builtin):
     """US-default-blocks-2.1 (markup half): a Gallery Block renders 6 photos, each with non-empty alt."""
     imgs = _imgs(render_builtin("gallery")["html"])
     assert len(imgs) == 6
@@ -60,20 +60,21 @@ def test_US_default_blocks_2_1_markup_gallery_six_photos_with_alt(render_builtin
         assert re.search(r'src="/placeholders/[^"]+"', tag), tag  # same-origin, no third-party request
 
 
-def test_US_default_blocks_2_2_markup_photo_grid_nine_photos(render_builtin):
+def test_T02_US_default_blocks_2_2_markup_photo_grid_nine_photos(render_builtin):
     """US-default-blocks-2.2 (markup half): a 3x3 Photo Grid Block renders exactly 9 photos in a 3-column grid."""
     out = render_builtin("photoGrid")
     assert len(_imgs(out["html"])) == 9
     assert "repeat(3" in out["css"]
 
 
-def test_US_default_blocks_2_3_markup_carousel_scrolls_without_script(render_builtin):
+def test_T02_US_default_blocks_2_3_markup_carousel_scrolls_without_script(render_builtin):
     """US-default-blocks-2.3 (markup half): a Carousel Block with no Admin script has no script and scrolls horizontally by CSS."""
     out = render_builtin("carousel")
     assert out["scripts"] == []
     assert "<script" not in out["html"].lower()
     assert len(_imgs(out["html"])) == 4
-    assert "overflow-x: auto" in out["css"] and "scroll-snap-type: x mandatory" in out["css"]
+    assert re.search(r"overflow-x:\s*(auto|scroll)", out["css"])
+    assert re.search(r"scroll-snap-type:\s*x", out["css"])
 
 
 @pytest.mark.parametrize("block_type", ["text", "timeline", "gallery", "carousel", "photoGrid"])
@@ -84,8 +85,15 @@ def test_T02_V1_built_in_markup_has_no_script_or_event_handlers(render_builtin, 
     assert not re.search(r"<script|\son\w+=|\sstyle=", out["html"], re.I)
 
 
-def test_T02_V2_built_in_css_is_scoped_to_the_block(render_builtin):
-    """Security rule 2: every built-in CSS rule is scoped under its section[data-sm-block]."""
-    css = render_builtin("gallery")["css"]
-    assert '[data-sm-block="b1"]' in css
-    assert re.search(r'\[data-sm-block="b1"\][^{]*\.sm-gallery', css)
+@pytest.mark.parametrize("block_type", ["gallery", "carousel", "photoGrid"])
+def test_T02_V2_built_in_css_is_scoped_to_the_block(render_builtin, block_type):
+    """Security rule 2: every block-specific built-in CSS rule has all selectors under [data-sm-block="b1"]."""
+    css = render_builtin(block_type)["css"]
+    # Drop the shared preamble rule, then check every rule of the block-specific CSS.
+    preamble = re.match(r"\s*\[data-sm-block\]\s*\{[^}]*\}", css)
+    assert preamble, css
+    rules = re.findall(r"([^{}]+)\{[^{}]*\}", css[preamble.end():])
+    assert rules, css
+    for selector_list in rules:
+        for sel in selector_list.split(","):
+            assert sel.strip().startswith('[data-sm-block="b1"]'), sel

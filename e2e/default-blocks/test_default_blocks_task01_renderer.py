@@ -188,17 +188,17 @@ def test_US_default_blocks_1_6_invalid_field_name():
 
 def test_US_default_blocks_2_1_gallery_six_photos_with_alt():
     """US-default-blocks-2.1: Gallery preview shows 6 placeholder photos with non-empty alt."""
-    _blocked("built-in markup (task 02), placeholder data and photos (task 04) and the preview panel (template-preview 02)")
+    _blocked("placeholder data and photos (task 04) and the preview panel (template-preview 02); markup half is in test_default_blocks_task02_builtin_markup.py")
 
 
 def test_US_default_blocks_2_2_photo_grid_nine_photos():
     """US-default-blocks-2.2: 3x3 Photo Grid preview shows exactly 9 photos."""
-    _blocked("built-in markup (task 02), placeholder data and photos (task 04) and the preview panel")
+    _blocked("placeholder data and photos (task 04) and the preview panel; markup half is in test_default_blocks_task02_builtin_markup.py")
 
 
 def test_US_default_blocks_2_3_carousel_scrolls_horizontally():
     """US-default-blocks-2.3: Carousel with no Admin script scrolls horizontally."""
-    _blocked("built-in markup (task 02) and the preview panel")
+    _blocked("the preview panel (template-preview 02); markup half is in test_default_blocks_task02_builtin_markup.py")
 
 
 def test_US_default_blocks_2_4_hero_placeholder_cover_no_third_party():
