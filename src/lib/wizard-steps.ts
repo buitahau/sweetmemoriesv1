@@ -55,6 +55,19 @@ export function stepPath(templateId: string | null, step: WizardStep): string {
   }
 }
 
+/** Path of the Block step for `blockId`, or of the "Add your first Block" step when `null`. */
+export function blockStepPath(
+  templateId: string | null,
+  blockId: string | null,
+): string {
+  return stepPath(
+    templateId,
+    blockId === null
+      ? { kind: 'empty', label: '' }
+      : { kind: 'block', label: '', blockId },
+  )
+}
+
 /** Index of the current step from the URL parts, or -1 when it matches none. */
 export function findStepIndex(
   steps: WizardStep[],

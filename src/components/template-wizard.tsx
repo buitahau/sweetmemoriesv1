@@ -16,10 +16,24 @@ import {
   barState,
   buildSteps,
   findStepIndex,
+  blockStepPath,
   stepPath,
 } from '../lib/wizard-steps'
 import type { WizardStep } from '../lib/wizard-steps'
 import { button, focus, useModalDialog } from './modal-dialog'
+import { AddBlockPicker } from './add-block-picker'
+import { BlockTools, RemoveBlockDialog } from './template-block-tools'
+import {
+  addBlock,
+  blockToOpenAfterRemove,
+  canAddBlock,
+  moveBlock,
+  removeBlock,
+} from '../lib/wizard-blocks'
+import type {
+  TemplateBlock,
+  ValidDefinition,
+} from '../server/templates/definition'
 import type { WizardTemplate } from '../server/templates/save'
 
 type WizardContextValue = {
@@ -279,6 +293,8 @@ export function TemplateWizard({
     message: template ? (handedMessage ?? null) : null,
   }))
   const [busy, setBusy] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const [removing, setRemoving] = useState<TemplateBlock | null>(null)
   // The ref is updated synchronously so the blocker sees a save before the re-render.
   const stateRef = useRef(state)
   const setState = (s: WizardState) => {
@@ -366,6 +382,64 @@ export function TemplateWizard({
 
   const move = (delta: -1 | 1) => moveTo(steps[index + delta])
 
+  // Add, remove and move save at once (with any other edits in the draft). `change` is
+  // applied to the draft as it is after the save, so edits typed meanwhile survive. When
+  // the save fails the structure change is dropped so the screen matches what is stored.
+  const saveStructure = (
+    change: (def: ValidDefinition) => ValidDefinition | null,
+    pathAfter: string | null,
+  ) =>
+    run(async () => {
+      const before = stateRef.current
+      if (isLocked(before) || before.id === null) return
+      const definition = change(before.draft.definition)
+      if (!definition) return
+      const sent = { ...before.draft, definition }
+      const next = await saveDraft({ ...before, draft: sent }, save)
+      if (next.message?.kind !== 'success') {
+        // Errors are indexed by the reordered/shortened definition, so show the message only.
+        setState({ ...next, draft: stateRef.current.draft, errors: {} })
+        return
+      }
+      const current = stateRef.current.draft
+      setState({
+        ...next,
+        draft: {
+          ...current,
+          definition: change(current.definition) ?? current.definition,
+        },
+      })
+      if (pathAfter !== null) await goTo(pathAfter, null)
+    })
+
+  const blocks = state.draft.definition.blocks
+  const openBlock = blocks.find((b) => b.id === current.blockId)
+
+  const onPick = (block: TemplateBlock) => {
+    setPicking(false)
+    void saveStructure(
+      (def) => addBlock(def, block),
+      blockStepPath(state.id, block.id),
+    )
+  }
+
+  const onConfirmRemove = () => {
+    const target = removing
+    setRemoving(null)
+    if (!target) return
+    const def = stateRef.current.draft.definition
+    void saveStructure(
+      (d) => removeBlock(d, target.id),
+      blockStepPath(state.id, blockToOpenAfterRemove(def, target.id)),
+    )
+  }
+
+  const onMoveBlock = (delta: -1 | 1) => {
+    if (!openBlock) return
+    // The URL keeps the Block id, so no navigation is needed.
+    void saveStructure((def) => moveBlock(def, openBlock.id, delta), null)
+  }
+
   const onReload = () => {
     allowLeave.current = true
     window.location.reload()
@@ -387,6 +461,33 @@ export function TemplateWizard({
           />
           <WizardMessage state={state} onReload={onReload} />
           <section className="rounded-2xl bg-white p-6">{children}</section>
+          {!readOnly &&
+          state.id !== null &&
+          (current.kind === 'block' || current.kind === 'empty') ? (
+            <BlockTools
+              blockPosition={openBlock ? blocks.indexOf(openBlock) : null}
+              blockCount={blocks.length}
+              canAdd={canAddBlock(blocks.length)}
+              disabled={busy || blocked}
+              onAdd={() => setPicking(true)}
+              onMove={onMoveBlock}
+              onRemove={() => openBlock && setRemoving(openBlock)}
+            />
+          ) : null}
+          {picking ? (
+            <AddBlockPicker
+              position={blocks.length}
+              onPick={onPick}
+              onClose={() => setPicking(false)}
+            />
+          ) : null}
+          {removing ? (
+            <RemoveBlockDialog
+              name={removing.name}
+              onCancel={() => setRemoving(null)}
+              onConfirm={onConfirmRemove}
+            />
+          ) : null}
           {blocked ? (
             <LeaveDialog
               created={template === null && state.id !== null}
