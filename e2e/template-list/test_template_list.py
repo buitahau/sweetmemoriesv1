@@ -1,9 +1,7 @@
 """US-template-list-1.1 to 2.5 (docs/features/template-list.md), one test per scenario (task 05).
 
 Templates come from helpers.seed_template (same local-only guard as the session seeding). Signed-in scenarios skip
-as BLOCKED without the seed variables (e2e/README.md). The wizard Details page (template-wizard 04) does not exist
-yet, so the 2.x scenarios check the list side (the link the row renders, the destination URL) and skip as BLOCKED
-once they reach a wizard page that is not there.
+as BLOCKED without the seed variables (e2e/README.md). The 2.x scenarios run through to the wizard Details page.
 
 Case list (ID, type, session, script):
     1.1  happy     admin  list order, name, status badge, Block count, updated date
@@ -35,7 +33,6 @@ from helpers import SeedRefused, _now, count_templates, delete_seeded_templates,
 
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:3000").rstrip("/")
 SHOTS = pathlib.Path(__file__).parent / "screenshots"
-WIZARD_BLOCKED = "BLOCKED: the wizard Details page (template-wizard 04) does not exist yet"
 
 
 def _shot(page, name):
@@ -78,11 +75,6 @@ def _open_list(ctx, shot):
 
 def _row(page, name):
     return page.get_by_role("row").filter(has=page.get_by_role("rowheader", name=name, exact=True))
-
-
-def _skip_if_wizard_missing(page):
-    if page.get_by_role("heading", name="Page not found").count():
-        pytest.skip(WIZARD_BLOCKED)
 
 
 def test_US_template_list_1_1_admin_sees_all_templates_newest_first(admin, templates):
@@ -168,7 +160,6 @@ def test_US_template_list_2_1_new_template_opens_empty_details(admin, templates)
     page.wait_for_load_state("networkidle")
     assert urlparse(page.url).path == "/admin/templates/new/details"
     _shot(page, "2_1_new_details")
-    _skip_if_wizard_missing(page)
     expect(page.get_by_label("Name")).to_have_value("")
 
 
@@ -181,7 +172,6 @@ def test_US_template_list_2_2_edit_draft_opens_details_filled(admin, templates):
     page.wait_for_load_state("networkidle")
     assert urlparse(page.url).path == f"/admin/templates/{template_id}/details"
     _shot(page, "2_2_details")
-    _skip_if_wizard_missing(page)
     expect(page.get_by_label("Name")).to_have_value(name)
 
 
@@ -195,7 +185,6 @@ def test_US_template_list_2_3_view_approved_is_read_only(admin, templates):
     page.wait_for_load_state("networkidle")
     assert urlparse(page.url).path == f"/admin/templates/{template_id}/details"
     _shot(page, "2_3_view_approved")
-    _skip_if_wizard_missing(page)
     expect(page.get_by_text("This template is approved and cannot be edited")).to_be_visible()
     expect(page.get_by_role("button", name="Save")).to_be_disabled()
     expect(page.get_by_role("button", name="Submit for review")).to_have_count(0)
@@ -211,7 +200,6 @@ def test_US_template_list_2_4_view_in_review_is_read_only(admin, templates):
     page.wait_for_load_state("networkidle")
     assert urlparse(page.url).path == f"/admin/templates/{template_id}/details"
     _shot(page, "2_4_view_in_review")
-    _skip_if_wizard_missing(page)
     expect(page.get_by_text("This template is in review")).to_be_visible()
     expect(page.get_by_role("button", name="Save")).to_be_disabled()
     expect(page.get_by_role("button", name="Submit for review")).to_have_count(0)
@@ -229,7 +217,6 @@ def test_US_template_list_2_5_rejected_template_is_editable(admin, templates):
     page.wait_for_load_state("networkidle")
     assert urlparse(page.url).path == f"/admin/templates/{template_id}/details"
     _shot(page, "2_5_rejected_details")
-    _skip_if_wizard_missing(page)
     expect(page.get_by_label("Name")).to_have_value(name)
     expect(page.get_by_role("button", name="Save")).to_be_enabled()
 

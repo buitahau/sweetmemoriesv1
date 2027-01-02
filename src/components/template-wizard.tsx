@@ -5,6 +5,7 @@ import {
   initialState,
   isLocked,
   isReadOnly,
+  readOnlyNotice,
   keepEdits,
   saveAndMove,
   saveDraft,
@@ -171,9 +172,7 @@ export function WizardMessage({
 }) {
   if (isReadOnly(state.status) && !state.message) {
     return (
-      <p role="status">
-        This template is read-only. You can look but not edit.
-      </p>
+      <p role="status">{readOnlyNotice(state.status)}</p>
     )
   }
   if (!state.message) return null
