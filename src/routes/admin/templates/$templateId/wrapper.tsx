@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { TemplateWrapperStep } from '../../../../components/template-wrapper-step'
 
 export const Route = createFileRoute('/admin/templates/$templateId/wrapper')({
-  component: () => <h1 className="font-display text-2xl font-bold">Wrapper</h1>,
+  component: TemplateWrapperStep,
 })
