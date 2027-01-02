@@ -22,7 +22,7 @@ import pathlib
 
 import pytest
 
-from helpers import SeedRefused, delete_seeded_templates, seed_template, template_row
+from helpers import SeedRefused, delete_seeded_templates, seed_template, template_row, template_submitted_at
 from server_fn import (ServerFnError, decode_result, find_save_fn_ids, post_fn, save_payload, seroval_tree,
                        same_origin, server_fn_ids)
 
@@ -101,6 +101,7 @@ def test_US_template_wizard_5_1_submit_clean_draft_moves_to_in_review(submit_env
     assert res == {"ok": True, "revision": before[1] + 1, "status": "in_review"}
     after = template_row(BASE, tid)
     assert (after[1], after[2]) == (before[1] + 1, "in_review")
+    assert template_submitted_at(BASE, tid) is not None  # submit stamps submitted_at
 
 
 def test_US_template_wizard_5_2_submit_with_script_check_error_is_blocked(submit_env):
@@ -122,7 +123,6 @@ def test_US_template_wizard_5_7_non_admin_submit_is_forbidden(submit_env):
     r = post_fn(ureq, BASE, submit_id, _submit_payload(tid, before[1]))
     body = r.text().lower()
     assert r.status == 403 and "forbidden" in body
-    assert not (r.ok and '"ok"' in body and "in_review" in body)
     assert template_row(BASE, tid) == before and before[2] == "draft"
 
 
@@ -173,7 +173,9 @@ def test_US_template_wizard_V09e_submit_from_rejected_moves_to_in_review(submit_
     before = template_row(BASE, tid)
     _, res = _call(areq, submit_id, _submit_payload(tid, before[1]))
     assert res == {"ok": True, "revision": before[1] + 1, "status": "in_review"}
-    assert template_row(BASE, tid)[2] == "in_review"
+    after = template_row(BASE, tid)
+    assert (after[1], after[2]) == (before[1] + 1, "in_review")
+    assert template_submitted_at(BASE, tid) is not None
 
 
 def test_US_template_wizard_V09d_save_after_submit_is_rejected(submit_env):
@@ -187,3 +189,13 @@ def test_US_template_wizard_V09d_save_after_submit_is_rejected(submit_env):
     r = post_fn(areq, BASE, save_id, save_payload("Renamed", id=tid, expectedRevision=sub["revision"]))
     assert decode_result(r.text()) == {"ok": False, "error": "not_editable", "status": "in_review"}
     assert template_row(BASE, tid) == before
+
+
+def test_template_wizard_task09_every_scenario_has_a_test():
+    """Coverage: 5.1, 5.2 and 5.7 have a test here; the UI-only 5.x scenarios are stubs in the task 02 file."""
+    names = [n for n in globals() if n.startswith("test_US_template_wizard_")]
+    for n in ("5_1_", "5_2_", "5_7_"):
+        assert any(x.startswith(f"test_US_template_wizard_{n}") for x in names), n
+    t2 = (pathlib.Path(__file__).parent / "test_template_wizard_task02_save.py").read_text()
+    for case in ("5_3", "5_4", "5_6"):
+        assert f'"{case}"' in t2, case

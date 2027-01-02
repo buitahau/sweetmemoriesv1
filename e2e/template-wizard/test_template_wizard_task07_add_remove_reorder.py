@@ -3,6 +3,7 @@
 Case list (ID, type, session, script).
     4.1  happy  admin  Add Block > Gallery saves the draft and opens "Block 1 · Gallery"
     4.2  happy  admin  Move up on Gallery saves the order: [Hero, Gallery, Text] after reload, URL keeps the Block id
+    2.11 edge   admin  Move down on the open Hero, reload: same URL shows "Block 2 · Hero"
     4.3  happy  admin  Remove Text and confirm: saved, only Hero remains, step indicator updates
     4.3b edge   admin  Remove then Cancel: nothing changes, nothing saved
     4.5  edge   admin  20 Blocks: Add Block disabled with "A template can have up to 20 blocks"
@@ -96,6 +97,22 @@ def test_US_template_wizard_4_2_move_up_saves_order_and_keeps_url(admin):
     _shot(page, "4_2_reloaded")
 
 
+def test_US_template_wizard_2_11_reorder_keeps_open_block_url_after_reload(admin):
+    """US-template-wizard-2.11 (edge, admin): Given Ada is on the Hero step and moves Hero below Gallery, When she reloads the page, Then the same URL still shows the Hero editor, now labelled "Block 2 · Hero"."""
+    tid = _template(admin, 3, ["Hero", "Gallery", "Text"])
+    page = admin[1].new_page()
+    url = f"{BASE}/admin/templates/{tid}/blocks/{_bid(1)}"
+    page.goto(url, wait_until="networkidle")
+    page.get_by_role("button", name="Move down", exact=True).click()
+    expect(_step(page, "Block 2 · Hero")).to_have_attribute("aria-current", "step")
+    _shot(page, "2_11_moved")
+    assert _stored_names(tid) == ["Gallery", "Hero", "Text"]
+    page.reload(wait_until="networkidle")
+    assert page.url == url
+    expect(_step(page, "Block 2 · Hero")).to_have_attribute("aria-current", "step")
+    _shot(page, "2_11_reloaded")
+
+
 def test_US_template_wizard_4_3_remove_block_confirmed(admin):
     """US-template-wizard-4.3 (happy, admin): Given Blocks [Hero, Text], When Ada removes Text and confirms, Then the removal is saved, only Hero remains, and the step indicator updates."""
     tid = _template(admin, 2, ["Hero", "Text"])
@@ -151,9 +168,9 @@ def test_US_template_wizard_4_6_no_blocks_shows_add_first_block_step(admin):
 
 
 def test_template_wizard_task07_every_scenario_has_a_test():
-    """Coverage: scenarios 4.1, 4.2, 4.3, 4.5 and 4.6 have a test here; 4.4 lives in the task 06 file."""
+    """Coverage: scenarios 2.11, 4.1, 4.2, 4.3, 4.5 and 4.6 have a test here; 4.4 lives in the task 06 file."""
     names = [n for n in globals() if n.startswith("test_US_template_wizard_")]
-    for n in ("4_1", "4_2", "4_3_", "4_3b", "4_5", "4_6"):
+    for n in ("2_11", "4_1", "4_2", "4_3_", "4_3b", "4_5", "4_6"):
         assert any(x.startswith(f"test_US_template_wizard_{n}") for x in names), n
     t6 = (pathlib.Path(__file__).parent / "test_template_wizard_task06_block_step.py").read_text()
     assert "def test_US_template_wizard_4_4_" in t6
