@@ -24,7 +24,8 @@ const ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/
 const DIGITS = /^\d+$/
 // `data-sm-*` is reserved for the renderer's own hooks (data-sm-block, data-sm-root).
 const DATA_ARIA = /^(data|aria)-[a-z0-9_.:-]+$/
-const PLACEHOLDER = /\{\{([^{}]*)\}\}/g
+// Strict ADR 0012 grammar: exactly `{{name}}` or `{{name.url|alt}}`, no spaces, no extra braces.
+const BRACE_RUN = /(\{{2,})([^{}]*)(\}*)/g
 const FIELD_REF = /^([a-z][a-zA-Z0-9]*)(?:\.(url|alt))?$/
 
 type Node = DefaultTreeAdapterMap['node']
@@ -58,10 +59,19 @@ function checkHref(value: string): string | null {
 
 function checkSrc(value: string): string | null {
   const v = normalizeUrl(value)
+  // Resolve like a browser (this also folds %2e%2e and .%2e into `..`) and require the
+  // result to stay under the photo prefix.
+  let resolved: string | null
+  try {
+    resolved = new URL(v, 'https://x.invalid').pathname
+  } catch {
+    resolved = null
+  }
   const ok =
     v.startsWith(PHOTO_PREFIX) &&
     !v.includes('\\') &&
-    !v.split(/[/?#]/).includes('..')
+    resolved !== null &&
+    resolved.startsWith(PHOTO_PREFIX)
   return ok ? null : `src accepts only a photo path under ${PHOTO_PREFIX}`
 }
 
@@ -90,39 +100,58 @@ export function checkMarkup(
     add('Placeholders are not allowed in tag names', m.index)
   }
 
-  const fragment = parseFragment(markup, { sourceCodeLocationInfo: true })
+  const fragment = parseFragment(markup, {
+    sourceCodeLocationInfo: true,
+    // parse5 keeps only the first copy of a repeated attribute, so the checker would
+    // never see the rest. Reject them rather than depend on every parser agreeing.
+    onParseError: (e) => {
+      if (e.code === 'duplicate-attribute') {
+        // parse5 reports the offset just after the repeated attribute's name.
+        const before = markup.slice(0, e.startOffset)
+        const name = /[^\s=/>]+$/.exec(before)?.[0] ?? ''
+        add(`Duplicate attribute ${name.toLowerCase()}`, e.startOffset - name.length)
+      }
+    },
+  })
 
-  /** Unknown field / type checks shared by every position. Returns the parsed refs. */
-  function refs(value: string, offset: number) {
-    const out: { field: TemplateField; prop?: 'url' | 'alt'; text: string }[] = []
-    for (const m of value.matchAll(PLACEHOLDER)) {
-      const ref = FIELD_REF.exec(m[1].trim())
+  /**
+   * Parses every `{{...}}` run in a value. `raw` is the source text the value came from,
+   * used to point each error at the placeholder itself.
+   */
+  function refs(value: string, offset: number, raw?: string) {
+    const out: { field: TemplateField; prop?: 'url' | 'alt'; text: string; where: number }[] = []
+    for (const m of value.matchAll(BRACE_RUN)) {
+      const at = raw !== undefined && raw.indexOf(m[0]) >= 0 ? raw.indexOf(m[0]) : m.index
+      const where = offset + at
+      const ref =
+        m[1].length === 2 && m[3].length === 2 ? FIELD_REF.exec(m[2]) : null
       if (!ref) {
-        add(`Invalid placeholder: ${m[0]}`, offset)
+        add(`Invalid placeholder: ${m[0]}`, where)
         continue
       }
       const field = byName.get(ref[1])
       if (!field) {
-        add(`Unknown field: ${ref[1]}`, offset)
+        add(`Unknown field: ${ref[1]}`, where)
         continue
       }
-      out.push({ field, prop: ref[2] as 'url' | 'alt' | undefined, text: m[0] })
+      out.push({ field, prop: ref[2] as 'url' | 'alt' | undefined, text: m[0], where })
     }
-    return out
+    return { out }
   }
 
-  function checkText(value: string, offset: number) {
-    for (const r of refs(value, offset)) {
+  function checkText(value: string, offset: number, raw: string) {
+    for (const r of refs(value, offset, raw).out) {
+      const where = r.where
       if (r.field.type === 'photo') {
         if (r.prop === 'alt') continue
         add(
           r.prop === 'url'
-            ? "src accepts only a photo field's .url"
-            : `Photo field ${r.field.name} needs .url or .alt`,
-          offset,
+            ? '.url is allowed only in img src'
+            : `Photo field ${r.field.name} needs .alt here`,
+          where,
         )
       } else if (r.prop) {
-        add(`Field ${r.field.name} has no .${r.prop}`, offset)
+        add(`Field ${r.field.name} has no .${r.prop}`, where)
       }
     }
   }
@@ -132,9 +161,9 @@ export function checkMarkup(
     name: string,
     value: string,
     offset: number,
+    raw: string,
   ) {
-    const found = refs(value, offset)
-    if (found.length !== (value.match(PLACEHOLDER) ?? []).length) return
+    const found = refs(value, offset, raw).out
     const tag = el.tagName
     if (name === 'href') {
       add('Placeholders are not allowed in href', offset)
@@ -191,7 +220,7 @@ export function checkMarkup(
         add('Placeholder attributes must be double-quoted', offset)
         return
       }
-      checkPlaceholderAttr(el, name, value, offset)
+      checkPlaceholderAttr(el, name, value, offset, raw)
       return
     }
 
@@ -241,7 +270,9 @@ export function checkMarkup(
     } else if ('childNodes' in node) {
       for (const child of node.childNodes) walk(child)
     } else if (node.nodeName === '#text') {
-      checkText(node.value, node.sourceCodeLocation?.startOffset ?? 0)
+      const loc = node.sourceCodeLocation
+      const start = loc?.startOffset ?? 0
+      checkText(node.value, start, loc ? markup.slice(start, loc.endOffset) : node.value)
     } else if (node.nodeName === '#comment') {
       add('Comments are not allowed', node.sourceCodeLocation?.startOffset ?? 0)
     }

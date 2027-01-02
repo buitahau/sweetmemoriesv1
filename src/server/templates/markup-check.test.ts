@@ -163,6 +163,9 @@ describe('URLs', () => {
     fails('<img src="x">', /src accepts only a photo path/)
     fails('<img src="https://evil.example/a.jpg">', /src accepts only a photo path/)
     fails('<img src="/placeholders/../secret.jpg">', /src accepts only a photo path/)
+    for (const v of ['%2e%2e', '.%2e', '%2E%2e', '%2e.']) {
+      fails(`<img src="/placeholders/${v}/x">`, /src accepts only a photo path/)
+    }
     fails('<img src="data:image/png;base64,AAAA">', /src accepts only a photo path/)
     fails('<img src="javascript:alert(1)">', /src accepts only a photo path/)
     fails('<img src="&#32;&#10;javascript:alert(1)">', /src accepts only a photo path/)
@@ -171,7 +174,7 @@ describe('URLs', () => {
 
 describe('placeholders', () => {
   it('allows text and longText in element text, photo alt in text', () => {
-    ok('<p>{{title}} and {{story}} {{ title }} {{coverPhoto.alt}}</p>')
+    ok('<p>{{title}} and {{story}} {{coverPhoto.alt}}</p>')
   })
   it('allows a photo alt inside a larger alt string', () => {
     ok('<img src="{{coverPhoto.url}}" alt="Photo: {{coverPhoto.alt}}">')
@@ -182,10 +185,10 @@ describe('placeholders', () => {
   })
   it('rejects .alt on a text field and bare photo fields', () => {
     fails('<p>{{story.alt}}</p>', 'Field story has no .alt')
-    fails('<p>{{coverPhoto}}</p>', 'Photo field coverPhoto needs .url or .alt')
+    fails('<p>{{coverPhoto}}</p>', 'Photo field coverPhoto needs .alt here')
   })
   it('rejects .url in text content', () => {
-    fails('<p>{{coverPhoto.url}}</p>', "src accepts only a photo field's .url")
+    fails('<p>{{coverPhoto.url}}</p>', '.url is allowed only in img src')
   })
   it('rejects a text field in alt', () => {
     fails('<img src="/placeholders/1.jpg" alt="{{title}}">', "alt accepts only a photo field's .alt")
@@ -208,12 +211,41 @@ describe('placeholders', () => {
   it('rejects placeholders in disallowed attributes as not allowed', () => {
     fails('<p style="{{title}}">x</p>', 'Attribute style is not allowed; use the Block CSS')
   })
+  it('rejects spaces and stray braces (strict ADR 0012 grammar)', () => {
+    fails('<p>{{ title }}</p>', 'Invalid placeholder: {{ title }}')
+    fails('<p>{{{title}}}</p>', 'Invalid placeholder: {{{title}}}')
+    fails('<p>{{title}</p>', 'Invalid placeholder: {{title}')
+    fails('<img src="{{ coverPhoto.url }}">', 'Invalid placeholder: {{ coverPhoto.url }}')
+    ok('<p>{ok} and a lone } brace</p>')
+  })
+  it('reports the placeholder position, not the text node start', () => {
+    const r = checkMarkup('<p>line\n\n\n{{nope}}</p>', fields)
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.errors[0]).toMatchObject({ line: 4, column: 1 })
+  })
+  it('reports a position error as well as an unknown field', () => {
+    const m = messages('<div class="{{unknown}}">x</div>')
+    expect(m).toContain('Unknown field: unknown')
+    expect(m).toContain('Placeholders are only allowed in text, img src and img alt')
+  })
   it('rejects malformed placeholders', () => {
     fails('<p>{{a b}}</p>', 'Invalid placeholder: {{a b}}')
     fails('<p>{{}}</p>', 'Invalid placeholder: {{}}')
   })
   it('an empty field list makes every placeholder unknown', () => {
     expect(messages('<p>{{title}}</p>', [])).toEqual(['Unknown field: title'])
+  })
+})
+
+describe('duplicate attributes', () => {
+  it('rejects a repeated href', () => {
+    fails('<a href="https://ok" href="javascript:alert(1)">x</a>', 'Duplicate attribute href')
+  })
+  it('rejects a repeated src', () => {
+    fails('<img src="{{coverPhoto.url}}" src="/x">', 'Duplicate attribute src')
+  })
+  it('rejects a repeated class regardless of case', () => {
+    fails('<div class="a" CLASS="b">x</div>', 'Duplicate attribute class')
   })
 })
 
