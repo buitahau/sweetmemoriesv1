@@ -16,6 +16,7 @@ import {
   barState,
   buildSteps,
   findStepIndex,
+  blockStepPath,
   stepPath,
 } from '../lib/wizard-steps'
 import type { WizardStep } from '../lib/wizard-steps'
@@ -381,60 +382,62 @@ export function TemplateWizard({
 
   const move = (delta: -1 | 1) => moveTo(steps[index + delta])
 
-  // Add, remove and move save at once (with any other edits in the draft). When the save
-  // fails the structure change is dropped so the screen matches what is stored.
+  // Add, remove and move save at once (with any other edits in the draft). `change` is
+  // applied to the draft as it is after the save, so edits typed meanwhile survive. When
+  // the save fails the structure change is dropped so the screen matches what is stored.
   const saveStructure = (
-    definition: ValidDefinition,
+    change: (def: ValidDefinition) => ValidDefinition | null,
     pathAfter: string | null,
   ) =>
     run(async () => {
       const before = stateRef.current
       if (isLocked(before) || before.id === null) return
+      const definition = change(before.draft.definition)
+      if (!definition) return
       const sent = { ...before.draft, definition }
       const next = await saveDraft({ ...before, draft: sent }, save)
       if (next.message?.kind !== 'success') {
-        setState({ ...next, draft: before.draft })
+        // Errors are indexed by the reordered/shortened definition, so show the message only.
+        setState({ ...next, draft: stateRef.current.draft, errors: {} })
         return
       }
-      setState(next)
-      await goTo(pathAfter ?? stepPath(next.id, steps[index]), null)
+      const current = stateRef.current.draft
+      setState({
+        ...next,
+        draft: {
+          ...current,
+          definition: change(current.definition) ?? current.definition,
+        },
+      })
+      if (pathAfter !== null) await goTo(pathAfter, null)
     })
 
   const blocks = state.draft.definition.blocks
   const openBlock = blocks.find((b) => b.id === current.blockId)
-  const pathOf = (id: string | null, blockId: string | null) =>
-    blockId === null
-      ? `/admin/templates/${id}/blocks`
-      : `/admin/templates/${id}/blocks/${blockId}`
 
   const onPick = (block: TemplateBlock) => {
     setPicking(false)
-    const definition = addBlock(stateRef.current.draft.definition, block)
-    if (definition) void saveStructure(definition, pathOf(state.id, block.id))
+    void saveStructure(
+      (def) => addBlock(def, block),
+      blockStepPath(state.id, block.id),
+    )
   }
 
   const onConfirmRemove = () => {
     const target = removing
     setRemoving(null)
-    const def = stateRef.current.draft.definition
     if (!target) return
-    const definition = removeBlock(def, target.id)
-    if (!definition) return
+    const def = stateRef.current.draft.definition
     void saveStructure(
-      definition,
-      pathOf(state.id, blockToOpenAfterRemove(def, target.id)),
+      (d) => removeBlock(d, target.id),
+      blockStepPath(state.id, blockToOpenAfterRemove(def, target.id)),
     )
   }
 
   const onMoveBlock = (delta: -1 | 1) => {
     if (!openBlock) return
-    const definition = moveBlock(
-      stateRef.current.draft.definition,
-      openBlock.id,
-      delta,
-    )
     // The URL keeps the Block id, so no navigation is needed.
-    if (definition) void saveStructure(definition, null)
+    void saveStructure((def) => moveBlock(def, openBlock.id, delta), null)
   }
 
   const onReload = () => {

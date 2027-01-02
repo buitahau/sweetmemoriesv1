@@ -275,6 +275,64 @@ describe('add, remove and reorder Blocks', () => {
     expect(router.state.location.pathname).toBe(blockPath(2))
   })
 
+  it('keeps text typed while a structural save is pending', async () => {
+    let release: (r: Awaited<ReturnType<SaveFn>>) => void = () => {}
+    const save = vi.fn<SaveFn>(
+      () => new Promise((resolve) => (release = resolve)),
+    )
+    setup(save, tpl([block(1, 'Hero'), block(2, 'Text')]), blockPath(2))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Move up' }),
+    )
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    const name = screen.getByLabelText('Name') as HTMLInputElement
+    await userEvent.type(name, ' extra')
+    release({ ok: true, id: ID, revision: 2 })
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Block 1 · Text' }),
+      ).toBeTruthy(),
+    )
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe(
+      'Text extra',
+    )
+  })
+
+  it('keeps text typed while a failing structural save is pending', async () => {
+    let release: (r: Awaited<ReturnType<SaveFn>>) => void = () => {}
+    const save = vi.fn<SaveFn>(
+      () => new Promise((resolve) => (release = resolve)),
+    )
+    setup(save, tpl([block(1, 'Hero'), block(2, 'Text')]), blockPath(2))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Move up' }),
+    )
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    await userEvent.type(screen.getByLabelText('Name'), '!')
+    release({ ok: false, error: 'conflict' })
+    await screen.findByText(/This template was changed elsewhere/)
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe(
+      'Text!',
+    )
+  })
+
+  it('a validation failure after a move shows no error on another Block', async () => {
+    // After the move the sent order is [Text, Hero]; an error at blocks.0 would land on Text.
+    const save = vi.fn<SaveFn>(async () => ({
+      ok: false,
+      error: 'validation',
+      errors: { 'blocks.0.css': 'CSS is invalid' },
+    }))
+    setup(save, tpl([block(1, 'Hero'), block(2, 'Text')]), blockPath(2))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Move up' }),
+    )
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    await screen.findByRole('alert')
+    expect(screen.queryByText('CSS is invalid')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Block 2 · Text' })).toBeTruthy()
+  })
+
   it('offers no block tools on a read-only Template', async () => {
     setup(vi.fn<SaveFn>(ok), tpl([block(1, 'Hero')], 'in_review'), blockPath(1))
     await screen.findByRole('heading', { name: 'Block 1 · Text' })
