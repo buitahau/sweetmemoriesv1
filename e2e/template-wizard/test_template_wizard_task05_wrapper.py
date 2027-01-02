@@ -129,6 +129,7 @@ def test_US_template_wizard_3_4_classes_over_300_are_rejected(wrapper):
 
 def test_US_template_wizard_2_3_back_from_block_keeps_wrapper_input(wrapper):
     """US-template-wizard-2.3 (happy, admin): Given Ada is on Block 1, When she clicks "Back", Then she is on Wrapper with her earlier input intact (Next saves, Q-tb-next-saves)."""
+    # Depends on Q-tb-next-saves = yes: this cannot tell kept form state from a reload of the saved values (2.5 covers the save).
     page, tid = wrapper
     page.get_by_label("Classes", exact=True).fill("page cream")
     page.get_by_label("CSS", exact=True).fill("h2 { color: rebeccapurple }")
