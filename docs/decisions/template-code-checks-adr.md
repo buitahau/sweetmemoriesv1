@@ -66,3 +66,13 @@ Options:
 Recommended answer: Allow and rely on human review for now; containment is expected to clip paint, so revisit if review misses overlaps. That assumption must be checked by the task that adds `contain: paint` to the Block wrapper (none does yet; template-code-checks task 01 only scopes CSS).
 
 Status: open.
+
+### Q-tb-script-placement: (ADR 0015) Should `insertAdjacentElement`, `before`, `after` and `replaceWith` be denied? They can place nodes outside the Block root.
+
+Options:
+- Deny them in v1
+- Allow them and rely on human review
+
+Recommended answer: Allow and rely on human review for now; they are not a read escape. Revisit if review misses misplaced nodes.
+
+Status: open.
