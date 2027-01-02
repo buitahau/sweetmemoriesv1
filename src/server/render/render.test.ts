@@ -127,6 +127,21 @@ describe('text escaping', () => {
     const { html } = renderTemplate(def([b]), { [b.id]: { secret: 'x' } })
     expect(html).toContain('<p></p>')
   })
+
+  it('text values cannot break out of a quoted attribute', () => {
+    const b = block(0, {
+      markup: '<span title="{{t}}">{{l}}</span>',
+      fields: [
+        { name: 't', type: 'text' },
+        { name: 'l', type: 'longText' },
+      ],
+    } as never)
+    const { html } = renderTemplate(def([b]), {
+      [b.id]: { t: 'x" onclick="y', l: "a'b\nc" },
+    })
+    expect(html).toContain('title="x&quot; onclick=&quot;y"')
+    expect(html).toContain('a&#39;b<br>c')
+  })
 })
 
 describe('photos', () => {
@@ -182,7 +197,7 @@ describe('photos', () => {
 })
 
 describe('anchors', () => {
-  it('adds rel to every <a> and replaces an existing rel', () => {
+  it('adds the forced rel first on every <a>, ahead of any author rel', () => {
     const b = block(0, {
       markup:
         '<a href="/x">1</a><a href="/y" rel="opener">2</a><A HREF=\'/z\' REL=opener>3</A><a href="/w"/>',
@@ -191,15 +206,38 @@ describe('anchors', () => {
     const tags = html.match(/<a\b[^>]*>/gi) ?? []
     expect(tags).toHaveLength(4)
     for (const t of tags) {
-      expect(t.match(/rel=/gi)).toHaveLength(1)
-      expect(t).toContain('rel="noopener noreferrer nofollow"')
+      expect(t).toMatch(/^<a rel="noopener noreferrer nofollow"/i)
     }
-    expect(html).not.toContain('opener"')
   })
 
   it('does not touch other tags starting with a', () => {
     const b = block(0, { markup: '<abbr>x</abbr><article></article>' })
     expect(renderTemplate(def([b])).html).not.toContain('rel=')
+  })
+
+  it('forced rel comes first even when the author hides a duplicate rel', () => {
+    for (const m of [
+      '<a/rel=opener href=/x>',
+      '<a href="/y"rel="opener">',
+      '<a rel href=/z>',
+    ]) {
+      const html = renderTemplate(def([block(0, { markup: m })])).html
+      expect(html).toContain('<a rel="noopener noreferrer nofollow"')
+    }
+  })
+
+  it('adds rel when an unquoted value contains an apostrophe', () => {
+    const html = renderTemplate(
+      def([block(0, { markup: "<a href=/x title=it's>link</a>" })]),
+    ).html
+    expect(html).toContain('<a rel="noopener noreferrer nofollow" href=/x')
+  })
+
+  it('leaves attribute values containing rel= unchanged', () => {
+    const html = renderTemplate(
+      def([block(0, { markup: '<a href="/x" title="a rel=b">t</a>' })]),
+    ).html
+    expect(html).toContain('title="a rel=b">t</a>')
   })
 })
 
@@ -269,32 +307,6 @@ describe('privacy and environment', () => {
     const snapshot = JSON.stringify(d)
     expect(renderTemplate(d)).toEqual(renderTemplate(d))
     expect(JSON.stringify(d)).toBe(snapshot)
-  })
-
-  it('forced rel comes first even when the author hides a duplicate rel', () => {
-    for (const m of [
-      '<a/rel=opener href=/x>',
-      '<a href="/y"rel="opener">',
-      '<a rel href=/z>',
-    ]) {
-      const html = renderTemplate(def([block(0, { markup: m })])).html
-      expect(html).toContain('<a rel="noopener noreferrer nofollow"')
-    }
-  })
-
-  it('text values cannot break out of a quoted attribute', () => {
-    const b = block(0, {
-      markup: '<span title="{{t}}">{{l}}</span>',
-      fields: [
-        { name: 't', type: 'text' },
-        { name: 'l', type: 'longText' },
-      ],
-    } as never)
-    const { html } = renderTemplate(def([b]), {
-      [b.id]: { t: 'x" onclick="y', l: "a'b\nc" },
-    })
-    expect(html).toContain('title="x&quot; onclick=&quot;y"')
-    expect(html).toContain('a&#39;b<br>c')
   })
 
   it('uses no Node or DOM globals (Workers compatible)', async () => {

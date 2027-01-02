@@ -21,4 +21,4 @@
 
 - [x] Unit tests: `<b>hi</b>` renders as text; `alt` value `" onerror="alert(1)` stays in the attribute; `javascript:`, `data:` and `https://evil.example` photo URLs give an empty `src`
 - [x] Unit tests: classes containing `"` are escaped; Block order; an unknown placeholder renders empty; one script entry per script, with strict mode and `root` bound to `div[data-sm-root]`
-- [x] Unit tests: anchors get `rel`; no `created_by` or User fields in the output; runs in a Workers-compatible environment
+- [x] Unit tests: anchors get `rel`; no `created_by` or User fields in the output; runs in a Workers-compatible environment (checked by a source scan for Node/DOM imports and globals; a real Workers-pool test is deferred)

@@ -80,19 +80,15 @@ export function safePhotoUrl(
 // Any `{{...}}` is a placeholder; ones that are not `name` or `name.url|alt` render empty.
 const PLACEHOLDER = /\{\{([^{}]*)\}\}/g
 const PLACEHOLDER_BODY = /^([A-Za-z][A-Za-z0-9]*)(?:\.(url|alt))?$/
-const ANCHOR_TAG = /<a\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi
-const REL_ATTR = /\srel\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi
+const ANCHOR_OPEN = /<a(?=[\s/>])/gi
 
 /**
  * Forces the safe `rel` on every `<a>`. It goes straight after the tag name so it
  * is the first `rel` the HTML parser sees (the first duplicate attribute wins),
- * whatever the author wrote. Author `rel` attributes are also stripped.
+ * whatever the author wrote. Author attributes are left untouched.
  */
 function addAnchorRel(markup: string): string {
-  return markup.replace(ANCHOR_TAG, (tag) => {
-    const rest = tag.slice(2).replace(REL_ATTR, '')
-    return `${tag.slice(0, 2)} rel="${ANCHOR_REL}"${rest}`
-  })
+  return markup.replace(ANCHOR_OPEN, `<a rel="${ANCHOR_REL}"`)
 }
 
 // Escaping depends on the placeholder type, not its position. `text` and `longText`
