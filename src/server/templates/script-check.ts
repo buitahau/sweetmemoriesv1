@@ -54,11 +54,13 @@ const DENIED_MEMBERS = new Set([
   'srcdoc', 'write', 'writeln',
   // link, source and activation
   'href', 'src', 'srcset', 'action', 'formAction', 'poster', 'click',
+  'host', 'hostname', 'protocol', 'port', 'pathname', 'username', 'password',
   // styles that could undo containment
   'style', 'cssText', 'setProperty', 'attributeStyleMap', 'styleSheets',
   'adoptedStyleSheets', 'sheet', 'insertRule',
   // top layer
   'popover', 'showPopover', 'togglePopover', 'showModal',
+  'requestFullscreen', 'requestPointerLock',
   // messaging
   'sendBeacon', 'postMessage', 'open', 'importScripts',
   // attribute escape hatches
@@ -322,6 +324,8 @@ export function checkScript(src: string): CheckScriptResult {
   function walkFunction(fn: N, scope: Scope) {
     const inner = new Scope(scope)
     if (fn.type === 'FunctionExpression' && fn.id) inner.names.add(fn.id.name)
+    // Deliberate simplification: top-level `arguments` is rejected (it would only be the
+    // wrapper's own [root], harmless) rather than modelling the wrapper's bindings.
     if (fn.type !== 'ArrowFunctionExpression') inner.names.add('arguments')
     for (const p of fn.params) patternNames(p, inner.names)
     if (fn.body.type === 'BlockStatement') {
@@ -350,6 +354,15 @@ export function checkScript(src: string): CheckScriptResult {
         continue
       }
       if (m.computed) walk(m.key, inner)
+      else if (m.key) {
+        // Class fields become own properties that Object.assign can copy onto a node.
+        const k = m.key.name ?? String(m.key.value)
+        if (DENIED_MEMBERS.has(k)) fail(deniedMessage(k), m.key)
+      }
+      if (m.computed) {
+        const k = literalString(m.key)
+        if (k && DENIED_MEMBERS.has(k)) fail(deniedMessage(k), m.key)
+      }
       if (m.value) walk(m.value, inner)
     }
   }

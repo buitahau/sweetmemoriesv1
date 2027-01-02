@@ -230,6 +230,18 @@ describe('denied member names', () => {
     passes('const g = function () { return () => arguments[0] }; g()')
     rejects('const h = () => arguments.length', 'arguments is not allowed')
   })
+  it('rejects denied names as class field and method keys', () => {
+    rejects("class A { innerHTML = '<style>*{}</style>' }; Object.assign(root, new A())", 'innerHTML is not allowed')
+    rejects("class A { ['href'] = 'x' }; Object.assign(root, new A())", 'href is not allowed')
+    rejects('class A { open() {} }', 'open is not allowed')
+    passes('class A { label = 1 }; new A()')
+  })
+  it.each(['host', 'hostname', 'protocol', 'port', 'pathname', 'username', 'password', 'requestFullscreen', 'requestPointerLock'])(
+    'rejects %s',
+    (name) => {
+      rejects(`root.querySelector('a').${name} = 'x'`, `${name} is not allowed`)
+    },
+  )
   it('rejects optional chaining access', () => {
     rejects('root?.parentNode', 'parentNode is not allowed')
   })
