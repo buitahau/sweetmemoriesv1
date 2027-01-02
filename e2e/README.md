@@ -53,6 +53,8 @@ Admin seeding (admin-access task 03): `helpers.seed_signed_in_session(base_url, 
 
 On dev the `e2e/template-list` signed-in scenarios skip as BLOCKED (seeding is local-only). Verify the list on dev by hand with a real admin account: see "Verification on dev" in `docs/tasks/template-list/03-templates-list-page.md`.
 
+On dev the `e2e/template-wizard` signed-in scenarios skip as BLOCKED too. Verify by hand: see "Verification on dev" in `docs/tasks/template-wizard/03-wizard-shell-and-routing.md` and `docs/tasks/template-wizard/05-wrapper-page.md`. Run them locally as in `docs/infra/local-development.md` (`scripts/local-db.sh up`, `pnpm build`, `pnpm start` with local vars, then `pytest e2e/template-wizard -rs`).
+
 `e2e/homepage-seo` has one test per US-homepage-seo scenario (1.1 to 5.2), plus the task 01 and 02 checks. Every request is public (no cookies). Scenarios read the raw HTML (no JavaScript), except 3.6, which loads `/` in Chromium and compares the live head with the raw HTML.
 
 - Task 01: `test_homepage_seo_task01_site_config.py` (`SITE_INDEXABLE` and `getSiteConfig`: static config and docs checks, a `wrangler deploy --dry-run` of the built Worker, the helper's Vitest suites, and live `/` checks; `test_T01_V3c` asserts dev values, so it runs in the `dev` profile only).
