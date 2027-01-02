@@ -6,6 +6,7 @@ import {
   type TemplateDefinition,
   type TemplateStatus,
 } from '../db/schema/template'
+import { checkDefinition, type CheckResult } from './check-definition'
 import {
   validateTemplateDefinition,
   type ValidationErrors,
@@ -25,7 +26,7 @@ export type SaveDraftInput = {
 }
 
 export type SaveDraftResult =
-  | { ok: true; id: string; revision: number }
+  | { ok: true; id: string; revision: number; checkResult?: CheckResult }
   | { ok: false; error: 'validation'; errors: ValidationErrors }
   | { ok: false; error: 'not_found' }
   | { ok: false; error: 'not_editable'; status: TemplateStatus }
@@ -40,7 +41,7 @@ function noStore(setHeader?: (name: string, value: string) => void) {
  * Creates or updates a draft Template. Admin only (requireAdmin throws a 401/403
  * Response before anything is read or written). The payload is validated first and
  * nothing is written on a validation error. `compiledCss` from the client is ignored
- * (the validator blanks it; the server owns it, ADR 0011).
+ * (the validator blanks it; `checkDefinition` recomputes it, ADR 0011).
  *
  * Update is one conditional statement that only matches the expected revision and an
  * editable status. On zero rows a follow-up read tells `not_found`, `not_editable`
@@ -61,7 +62,12 @@ export async function saveTemplateDraft(
   if (!validated.ok) {
     return { ok: false, error: 'validation', errors: validated.errors }
   }
-  const { name, description, definition } = validated.value
+  const { name, description } = validated.value
+  // Code checks never reject a save (Q-tb-save-with-errors): the draft is stored and
+  // the errors go to `check_result`. Submit re-checks on the server and is the gate.
+  const { definition, checkResult } = checkDefinition(
+    validated.value.definition,
+  )
   const db = getDb()
 
   if (raw.id === undefined || raw.id === null) {
@@ -71,10 +77,11 @@ export async function saveTemplateDraft(
         name,
         description,
         definition: definition as TemplateDefinition,
+        checkResult,
         createdBy: userId,
       })
       .returning({ id: template.id, revision: template.revision })
-    return { ok: true, id: row.id, revision: row.revision }
+    return { ok: true, id: row.id, revision: row.revision, checkResult }
   }
 
   const id = raw.id
@@ -100,6 +107,7 @@ export async function saveTemplateDraft(
       name,
       description,
       definition: definition as TemplateDefinition,
+      checkResult,
       revision: sql`${template.revision} + 1`,
       updatedAt: sql`now()`,
     })
@@ -111,7 +119,9 @@ export async function saveTemplateDraft(
       ),
     )
     .returning({ revision: template.revision })
-  if (updated.length > 0) return { ok: true, id, revision: updated[0].revision }
+  if (updated.length > 0) {
+    return { ok: true, id, revision: updated[0].revision, checkResult }
+  }
 
   const [current] = await db
     .select({ status: template.status })
