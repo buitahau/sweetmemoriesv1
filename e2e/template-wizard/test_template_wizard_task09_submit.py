@@ -8,6 +8,8 @@ Case list (ID, type, session, script). Each is one test below.
     V-09a failure   admin  submit a draft with 0 Blocks: no_blocks, status stays draft
     V-09b failure   admin  stale expectedRevision: conflict, nothing written
     V-09c failure   admin  submit from in_review: not_editable, nothing written
+    V-09c2 failure  admin  submit from approved: not_editable, nothing written
+    V-09e happy     admin  submit from rejected: in_review, revision + 1
     V-09d failure   admin  a save after submit is rejected (not_editable), stored definition unchanged
     The UI halves (button, "Submitted for review", read-only wizard) belong to template-wizard 10 and 11.
 
@@ -104,10 +106,11 @@ def test_US_template_wizard_5_1_submit_clean_draft_moves_to_in_review(submit_env
 def test_US_template_wizard_5_2_submit_with_script_check_error_is_blocked(submit_env):
     """US-template-wizard-5.2 (failure, session: admin), server half: a stored script check error on Block 2 blocks the submit and the status stays draft."""
     areq, _, submit_id, _, ada = submit_env
-    tid = _seed(ada, "Garden Party", block_count=3, script_error_on_block=2)
+    tid = _seed(ada, "Garden Party", block_count=3, script_error_on_block=1)
     before = template_row(BASE, tid)
     _, res = _call(areq, submit_id, _submit_payload(tid, before[1]))
     assert res["ok"] is False and res["error"] == "checks_failed"
+    assert list(res["checkResult"]) == ["blocks.1.script"]  # exactly one problem, on the second Block
     assert template_row(BASE, tid) == before and before[2] == "draft"
 
 
@@ -118,7 +121,7 @@ def test_US_template_wizard_5_7_non_admin_submit_is_forbidden(submit_env):
     before = template_row(BASE, tid)
     r = post_fn(ureq, BASE, submit_id, _submit_payload(tid, before[1]))
     body = r.text().lower()
-    assert r.status in (401, 403) or "forbidden" in body or "error" in body
+    assert r.status == 403 and "forbidden" in body
     assert not (r.ok and '"ok"' in body and "in_review" in body)
     assert template_row(BASE, tid) == before and before[2] == "draft"
 
@@ -151,6 +154,26 @@ def test_US_template_wizard_V09c_submit_from_in_review_is_rejected(submit_env):
     _, res = _call(areq, submit_id, _submit_payload(tid, before[1]))
     assert res == {"ok": False, "error": "not_editable", "status": "in_review"}
     assert template_row(BASE, tid) == before
+
+
+def test_US_template_wizard_V09c2_submit_from_approved_is_rejected(submit_env):
+    """Task 09 Verification (failure, session: admin): submitting an approved Template gives not_editable."""
+    areq, _, submit_id, _, ada = submit_env
+    tid = _seed(ada, "Garden Party", status="approved", block_count=2)
+    before = template_row(BASE, tid)
+    _, res = _call(areq, submit_id, _submit_payload(tid, before[1]))
+    assert res == {"ok": False, "error": "not_editable", "status": "approved"}
+    assert template_row(BASE, tid) == before
+
+
+def test_US_template_wizard_V09e_submit_from_rejected_moves_to_in_review(submit_env):
+    """Task 09 Verification (happy, session: admin): a rejected Template can be submitted again."""
+    areq, _, submit_id, _, ada = submit_env
+    tid = _seed(ada, "Garden Party", status="rejected", block_count=2)
+    before = template_row(BASE, tid)
+    _, res = _call(areq, submit_id, _submit_payload(tid, before[1]))
+    assert res == {"ok": True, "revision": before[1] + 1, "status": "in_review"}
+    assert template_row(BASE, tid)[2] == "in_review"
 
 
 def test_US_template_wizard_V09d_save_after_submit_is_rejected(submit_env):

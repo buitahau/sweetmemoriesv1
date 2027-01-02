@@ -106,9 +106,6 @@ def test_US_template_wizard_6_4_two_quick_saves_both_succeed(save_env):
 
 
 _BLOCKED = {
-    "2_11": "template-wizard 07 (reorder Blocks)",
-    "4_1": "template-wizard 07", "4_2": "template-wizard 07", "4_3": "template-wizard 07",
-    "4_5": "template-wizard 07",
     "5_1": "template-wizard 10 (submit button; server half is in the task 09 file)", "5_2": "template-wizard 10",
     "5_3": "template-wizard 10", "5_4": "template-wizard 10", "5_6": "template-wizard 10",
 }
