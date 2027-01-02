@@ -63,6 +63,6 @@ Options:
 - Reject them on scope-root rules
 - Allow them and rely on human review
 
-Recommended answer: Allow and rely on human review for now; containment already clips paint, so revisit if review misses overlaps.
+Recommended answer: Allow and rely on human review for now; containment is expected to clip paint, so revisit if review misses overlaps. That assumption must be checked by the task that adds `contain: paint` to the Block wrapper (none does yet; template-code-checks task 01 only scopes CSS).
 
 Status: open.

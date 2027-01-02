@@ -8,7 +8,12 @@ import { defineConfig } from 'vitest/config'
 // after edits, so dev uses the default Nitro dev server.
 export default defineConfig(({ command }) => ({
   server: { port: 3000 },
-  resolve: { tsconfigPaths: true },
+  // css-tree's ESM entry calls createRequire() at load time (data, data-patch, version),
+  // which throws on Workers. Its prebuilt single-file bundle has no such calls.
+  resolve: {
+    tsconfigPaths: true,
+    alias: [{ find: /^css-tree$/, replacement: 'css-tree/dist/csstree.esm' }],
+  },
   plugins: [
     tanstackStart(),
     nitro(command === 'build' ? { preset: 'cloudflare-module' } : {}),

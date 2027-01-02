@@ -12,7 +12,7 @@ Rule 2 ([RULES.md](../architecture/RULES.md)) says each Block's CSS is scoped to
 
 Options:
 
-1. **Parse, validate and prefix at save time, plus paint containment** (css-tree, to be verified on Workers). Costs one dependency and a thorough test suite, and some valid CSS is rejected.
+1. **Parse, validate and prefix at save time, plus paint containment** (css-tree, verified on Workers through its prebuilt bundle). Costs one dependency and a thorough test suite, and some valid CSS is rejected.
 2. **Native `@scope` by string concatenation.** No parser, but a `}` breaks out, older browsers apply the CSS unscoped, and nothing is contained.
 3. **Shadow DOM per Block.** Strong isolation, but the wrapper cannot style Blocks and server rendering is awkward.
 

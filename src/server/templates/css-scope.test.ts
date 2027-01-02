@@ -186,6 +186,13 @@ describe('scopeCss at-rules', () => {
     expect(out).toContain('animation:spin-b1 1s linear infinite,other 2s')
     expect(out).toContain('animation-name:spin-b1')
   })
+  it('matches keyframe names across escapes', () => {
+    const out = ok(
+      '@keyframes \\73 pin { from { opacity: 0 } } p { animation: spin 1s } q { animation: \\73 pin 1s }',
+    )
+    expect(out).not.toMatch(/animation:spin 1s/)
+    expect(out.match(/-b1/g)?.length).toBe(3)
+  })
   it('renames keyframes per scope', () => {
     expect(
       ok('@keyframes x { from { a: b } } p { animation: x 1s }', W),

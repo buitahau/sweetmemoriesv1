@@ -2,8 +2,10 @@
 // CSS, rejects everything that could escape its Block (or the wrapper) and returns
 // the same CSS with every selector prefixed by the scope element. Pure: no I/O.
 //
-// Workers: css-tree is plain JS (no eval), but its ESM data entry uses require() of
-// mdn-data JSON. Not yet verified on the Nitro cloudflare-module build (see task 01).
+// Workers: css-tree is plain JS (no eval), but its ESM entry calls createRequire() at
+// load time (lib/data.js, lib/data-patch.js, lib/version.js), which throws on the Nitro
+// cloudflare-module build. vite.config.ts aliases 'css-tree' to its prebuilt
+// dist/csstree.esm bundle; verified with wrangler dev (task 01).
 import * as csstree from 'css-tree'
 import type { CssNode } from 'css-tree'
 import { PHOTO_PREFIX } from '../photo-prefix'
@@ -47,15 +49,18 @@ const ANIMATION_KEYWORDS = new Set([
 ])
 const ROOT_TYPES = new Set(['html', 'body'])
 
-/** Decodes CSS escapes (`\62 ody` -> `body`) and lowercases, so names compare reliably. */
-function norm(name: string): string {
+/** Decodes CSS escapes (`\62 ody` -> `body`). */
+function decode(name: string): string {
   return name
     .replace(/\\([0-9a-fA-F]{1,6})[ \t\n\r\f]?|\\([^\n])/g, (_m, hex, ch) =>
       hex
         ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff) || 0xfffd)
         : ch,
     )
-    .toLowerCase()
+}
+
+function norm(name: string): string {
+  return decode(name).toLowerCase()
 }
 
 export function scopeCss(css: string, scope: CssScope): ScopeCssResult {
@@ -119,10 +124,13 @@ export function scopeCss(css: string, scope: CssScope): ScopeCssResult {
       const id =
         n.prelude.type === 'AtrulePrelude' ? n.prelude.children.first : null
       if (id && (id.type === 'Identifier' || id.type === 'String')) {
-        keyframeNames.add(id.type === 'Identifier' ? id.name : id.value)
+        keyframeNames.add(decode(id.type === 'Identifier' ? id.name : id.value))
       }
     }
   }
+  // Names are compared decoded (`\61` equals `a`), case-sensitively as CSS does. A Block can
+  // still write another scope's renamed name on purpose (`animation: spin-b2`); that only
+  // selects keyframes that already exist on the same page, so containment is unaffected.
   const renamed = (name: string) => `${name}-${suffix}`
 
   function checkValue(decl: csstree.Declaration, prop: string) {
@@ -147,11 +155,11 @@ export function scopeCss(css: string, scope: CssScope): ScopeCssResult {
         if (fn === 'url') fail('External URLs are not allowed', decl)
         else if (DENIED_FUNCTIONS.has(fn)) fail(`${fn}() is not allowed`, decl)
       } else if (isAnimation && node.type === 'Identifier') {
-        if (keyframeNames.has(node.name)) node.name = renamed(node.name)
+        if (keyframeNames.has(decode(node.name))) node.name = renamed(node.name)
       } else if (
         isAnimation &&
         node.type === 'String' &&
-        keyframeNames.has(node.value)
+        keyframeNames.has(decode(node.value))
       ) {
         node.value = renamed(node.value)
       }
