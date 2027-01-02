@@ -16,4 +16,4 @@
 ## Verification
 
 - [x] Vitest: editing Block 2 leaves Block 1 unchanged, one Block editor in the DOM, the name shows in the indicator
-- [x] e2e run locally against the built Worker and a local Postgres: `e2e/template-wizard/test_template_wizard_task06_block_step.py` (US-template-wizard-4.4) passed; whole `e2e/template-wizard` 43 passed, 12 skipped (BLOCKED on later tasks). Local-only (ADR 0009): skips as BLOCKED on dev
+- [x] e2e run locally against the built Worker and a local Postgres: `e2e/template-wizard/test_template_wizard_task06_block_step.py` (US-template-wizard-4.4) passed. Full `e2e/template-wizard` run before the 2.2 fix: 42 passed, 1 failed (2.2), 12 skipped (BLOCKED on later tasks); after the fix only `-k "2_2 or 4_4"` was re-run: 2 passed. The whole folder was not re-run afterwards. Local run used the system `python3`. Local-only (ADR 0009): skips as BLOCKED on dev
