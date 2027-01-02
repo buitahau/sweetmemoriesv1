@@ -211,7 +211,9 @@ describe('shouldBlockLeave', () => {
 
 describe('readOnlyNotice', () => {
   it('names the status for a locked Template', () => {
-    expect(readOnlyNotice('approved')).toBe('This template is approved and cannot be edited')
+    expect(readOnlyNotice('approved')).toBe(
+      'This template is approved and cannot be edited',
+    )
     expect(readOnlyNotice('in_review')).toBe('This template is in review')
   })
 

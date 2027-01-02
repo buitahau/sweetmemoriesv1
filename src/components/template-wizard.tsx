@@ -171,9 +171,7 @@ export function WizardMessage({
   onReload: () => void
 }) {
   if (isReadOnly(state.status) && !state.message) {
-    return (
-      <p role="status">{readOnlyNotice(state.status)}</p>
-    )
+    return <p role="status">{readOnlyNotice(state.status)}</p>
   }
   if (!state.message) return null
   return (

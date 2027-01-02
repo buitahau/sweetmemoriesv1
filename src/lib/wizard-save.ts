@@ -78,12 +78,15 @@ export function isReadOnly(status: TemplateStatus): boolean {
   return status !== 'draft' && status !== 'rejected'
 }
 
+const READ_ONLY_NOTICES = {
+  in_review: 'This template is in review',
+  approved: 'This template is approved and cannot be edited',
+} as const
+
 /** The notice shown on a read-only Template (US-template-list-2.3, 2.4). Empty for an editable status. */
 export function readOnlyNotice(status: TemplateStatus): string {
   if (!isReadOnly(status)) return ''
-  return status === 'in_review'
-    ? 'This template is in review'
-    : `This template is ${status} and cannot be edited`
+  return READ_ONLY_NOTICES[status as 'in_review' | 'approved']
 }
 
 /** True when nothing can be edited or saved: read-only status, or the Template is gone. */
