@@ -1,10 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { BLOCK_OPTIONS, createBlockFromOption } from '../lib/block-picker'
+import { button, focus, useModalDialog } from './modal-dialog'
 import type { BlockOptionId } from '../lib/block-picker'
 import type { TemplateBlock } from '../server/templates/definition'
-
-const focus =
-  'focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-link'
 
 /**
  * Modal list of the 7 Block options. Picking one calls `onPick` with a new Block (fresh
@@ -22,13 +20,7 @@ export function AddBlockPicker({
   onClose: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    if (!d || d.open) return
-    // jsdom has no showModal; fall back to the open attribute there.
-    if (typeof d.showModal === 'function') d.showModal()
-    else d.setAttribute('open', '')
-  }, [])
+  useModalDialog(ref)
   const pick = (id: BlockOptionId) =>
     onPick(createBlockFromOption(id, position))
   return (
@@ -55,10 +47,13 @@ export function AddBlockPicker({
               type="button"
               autoFocus={i === 0}
               className={`w-full rounded-xl border border-current px-4 py-2 text-left ${focus}`}
+              aria-labelledby={`add-block-${o.id}-label`}
               aria-describedby={`add-block-${o.id}-desc`}
               onClick={() => pick(o.id)}
             >
-              <span className="block font-bold">{o.label}</span>
+              <span id={`add-block-${o.id}-label`} className="block font-bold">
+                {o.label}
+              </span>
               <span id={`add-block-${o.id}-desc`} className="block text-sm">
                 {o.description}
               </span>
@@ -69,7 +64,7 @@ export function AddBlockPicker({
       <div className="mt-4">
         <button
           type="button"
-          className={`text-ink min-h-[44px] rounded-full bg-white px-6 font-bold underline ${focus}`}
+          className={`${button} bg-white`}
           onClick={onClose}
         >
           Cancel

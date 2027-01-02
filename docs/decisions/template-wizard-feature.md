@@ -65,6 +65,8 @@ Recommended answer: Create mockups first for the wizard and preview layout (a tw
 
 Answer: Create mockups first for the wizard and preview layout (a two-pane editor plus preview is a layout decision). The list, picker and error states can use shadcn defaults. (accepted as recommended, 2026-12-31)
 
+Note: the Add Block picker (default-blocks task 05) and `LeaveDialog` use the native `<dialog>` (shared `useModalDialog` in `src/components/modal-dialog.ts`) because the repo has no shadcn/Radix yet. When shadcn is added, migrate both dialogs together.
+
 Status: answered.
 
 ### Q-tb-custom-block-stories: The spec lists custom Block fields and the markup editor in scope (line 18) but US-template-wizard-1 to 6 have no story for them. Which stories should cover them?

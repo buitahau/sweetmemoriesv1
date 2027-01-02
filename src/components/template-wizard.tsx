@@ -1,5 +1,5 @@
 import { useBlocker, useLocation, useNavigate } from '@tanstack/react-router'
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   initialState,
@@ -19,11 +19,8 @@ import {
   stepPath,
 } from '../lib/wizard-steps'
 import type { WizardStep } from '../lib/wizard-steps'
+import { button, focus, useModalDialog } from './modal-dialog'
 import type { WizardTemplate } from '../server/templates/save'
-
-const focus =
-  'focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-link'
-const button = `text-ink inline-flex min-h-[44px] items-center rounded-full px-6 font-bold disabled:opacity-50 ${focus}`
 
 type WizardContextValue = {
   state: WizardState
@@ -207,13 +204,7 @@ export function LeaveDialog({
   onLeave: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    if (!d || d.open) return
-    // jsdom has no showModal; fall back to the open attribute there.
-    if (typeof d.showModal === 'function') d.showModal()
-    else d.setAttribute('open', '')
-  }, [])
+  useModalDialog(ref)
   return (
     <dialog
       ref={ref}
@@ -381,7 +372,9 @@ export function TemplateWizard({
   }
 
   return (
-    <WizardContext.Provider value={{ state, readOnly, updateDraft, clearErrors }}>
+    <WizardContext.Provider
+      value={{ state, readOnly, updateDraft, clearErrors }}
+    >
       <main className="bg-cream text-ink font-body min-h-screen px-4 py-8 text-[17px] leading-[1.55] md:px-8">
         <div className="mx-auto flex max-w-4xl flex-col gap-6">
           <StepIndicator

@@ -73,10 +73,10 @@ export function createBlockFromOption(
     compiledCss: '',
     script: '',
   }
-  const option_ = BLOCK_OPTIONS.find((o) => o.id === option)
-  if (!option_) throw new Error(`Unknown Block option: ${option}`)
+  const meta = BLOCK_OPTIONS.find((o) => o.id === option)
+  if (!meta) throw new Error(`Unknown Block option: ${option}`)
   if (BUILT_IN_TYPES.has(option)) {
-    return { ...base, type: option as BlockType, name: option_.label }
+    return { ...base, type: option as BlockType, name: meta.label }
   }
   if (option === 'hero') {
     return {
