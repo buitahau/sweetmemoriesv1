@@ -58,14 +58,14 @@ const fakeSave = () =>
     return { ok: true, id: ID, revision: 1 }
   })
 
-function setup(save: SaveFn, blockId = B2) {
+function setup(save: SaveFn, blockId = B2, template: WizardTemplate = created) {
   const root = createRootRoute()
   const layout = createRoute({
     getParentRoute: () => root,
     path: '/admin/templates/$templateId',
     component: () => (
       <TemplateWizard
-        template={created}
+        template={template}
         current={{ kind: 'block', blockId }}
         save={save}
       >
@@ -145,8 +145,44 @@ describe('TemplateBlockStep', () => {
     expect(screen.getByText('Over the 20 KB limit')).toBeTruthy()
   })
 
-  it('renders nothing for an unknown block id', () => {
+  it('shows server errors under the CSS and Script fields', async () => {
+    const save = vi.fn<SaveFn>(async () => ({
+      ok: false,
+      error: 'validation',
+      errors: {
+        'blocks.1.css': 'CSS is not allowed here',
+        'blocks.1.script': 'Script is not allowed here',
+      },
+    }))
+    setup(save)
+    await screen.findByLabelText('CSS')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('CSS is not allowed here')).toBeTruthy()
+    expect(screen.getByText('Script is not allowed here')).toBeTruthy()
+    expect(screen.getByLabelText('CSS').getAttribute('aria-invalid')).toBe(
+      'true',
+    )
+    expect(screen.getByLabelText('Script').getAttribute('aria-invalid')).toBe(
+      'true',
+    )
+  })
+
+  it.each(['in_review', 'approved'] as const)(
+    'makes all four fields read-only when the Template is %s',
+    async (status) => {
+      setup(fakeSave(), B2, { ...created, status })
+      await screen.findByRole('navigation', { name: 'Template steps' })
+      for (const label of ['Name', 'Classes', 'CSS', 'Script']) {
+        const el = screen.getByLabelText(label) as
+          HTMLInputElement | HTMLTextAreaElement
+        expect(el.readOnly).toBe(true)
+      }
+    },
+  )
+
+  it('renders nothing for an unknown block id', async () => {
     setup(fakeSave(), '44444444-4444-4444-8444-444444444444')
+    await screen.findByRole('navigation', { name: 'Template steps' })
     expect(document.querySelectorAll('[data-block-editor]')).toHaveLength(0)
   })
 })
