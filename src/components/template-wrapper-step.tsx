@@ -6,7 +6,7 @@ import {
   SCRIPT_MAX_BYTES,
 } from '../server/templates/definition'
 
-const field =
+export const field =
   'text-ink w-full rounded-xl border border-current bg-white px-4 py-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-link'
 
 const encoder = new TextEncoder()
@@ -29,7 +29,7 @@ export function byteCounter(
   }
 }
 
-function CodeField({
+export function CodeField({
   label,
   value,
   max,
