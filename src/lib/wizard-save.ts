@@ -78,6 +78,20 @@ export function isReadOnly(status: TemplateStatus): boolean {
   return status !== 'draft' && status !== 'rejected'
 }
 
+const READ_ONLY_NOTICES: Record<
+  Exclude<TemplateStatus, 'draft' | 'rejected'>,
+  string
+> = {
+  in_review: 'This template is in review',
+  approved: 'This template is approved and cannot be edited',
+}
+
+/** The notice shown on a read-only Template (US-template-list-2.3, 2.4). Empty for an editable status. */
+export function readOnlyNotice(status: TemplateStatus): string {
+  if (status === 'draft' || status === 'rejected') return ''
+  return READ_ONLY_NOTICES[status]
+}
+
 /** True when nothing can be edited or saved: read-only status, or the Template is gone. */
 export function isLocked(s: WizardState): boolean {
   return isReadOnly(s.status) || s.missing

@@ -122,4 +122,35 @@ describe('WizardMessage', () => {
     expect(html).toContain(NOT_EDITABLE_MESSAGE)
     expect(html).toContain('>Reload<')
   })
+
+  it('shows the read-only notice for an approved Template with no message', () => {
+    const html = renderToString(
+      <WizardMessage state={{ ...base, status: 'approved' }} onReload={noop} />,
+    )
+    expect(html).toContain('This template is approved and cannot be edited')
+  })
+
+  it('shows the in-review notice for an in_review Template with no message', () => {
+    const html = renderToString(
+      <WizardMessage
+        state={{ ...base, status: 'in_review' }}
+        onReload={noop}
+      />,
+    )
+    expect(html).toContain('This template is in review')
+  })
+
+  it('shows nothing for a rejected Template with no message', () => {
+    const html = renderToString(
+      <WizardMessage state={{ ...base, status: 'rejected' }} onReload={noop} />,
+    )
+    expect(html).toBe('')
+  })
+
+  it('shows nothing for a draft Template with no message', () => {
+    const html = renderToString(
+      <WizardMessage state={{ ...base, status: 'draft' }} onReload={noop} />,
+    )
+    expect(html).toBe('')
+  })
 })

@@ -7,6 +7,7 @@ import {
   isDirty,
   isLocked,
   isReadOnly,
+  readOnlyNotice,
   keepEdits,
   saveAndMove,
   shouldBlockLeave,
@@ -205,5 +206,19 @@ describe('shouldBlockLeave', () => {
     expect(shouldBlockLeave({ ...dirty, status: 'in_review' as const })).toBe(
       false,
     )
+  })
+})
+
+describe('readOnlyNotice', () => {
+  it('names the status for a locked Template', () => {
+    expect(readOnlyNotice('approved')).toBe(
+      'This template is approved and cannot be edited',
+    )
+    expect(readOnlyNotice('in_review')).toBe('This template is in review')
+  })
+
+  it('is empty for an editable Template', () => {
+    expect(readOnlyNotice('draft')).toBe('')
+    expect(readOnlyNotice('rejected')).toBe('')
   })
 })
