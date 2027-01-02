@@ -3,7 +3,8 @@
 Placeholder data is a pure module (src/server/render/placeholders.ts) and the 9 photos are static files served
 by the Worker under /placeholders/. The preview panel does not exist yet, so the browser-level half of
 US-default-blocks-2.1, 2.2 and 2.4 stays BLOCKED in test_default_blocks_task01_renderer.py. The tests here cover
-the data half (run under Node through tsx: deterministic output, same-origin photo URLs, non-empty alt, counts)
+the data half of those stories and the task's Checklist and Verification (the spec's US-2 has no failure or
+security scenario, reported as a spec gap, so those tests are tied to the task, not to invented story IDs) (run under Node through tsx: deterministic output, same-origin photo URLs, non-empty alt, counts)
 and the served-file half (GET /placeholders/N.jpg from E2E_BASE_URL, no cookies, no third-party host).
 """
 import json
@@ -87,25 +88,28 @@ def test_T04_US_default_blocks_2_4_hero_previews_lorem_title_and_same_origin_cov
     assert data["coverPhoto"]["url"].startswith("/placeholders/")
     html = out["hero"]["html"]
     assert data["title"] in html
-    assert not re.search(r"(src|href)=\"(https?:)?//", html)  # no third-party request
+    srcs = re.findall(r'<img\b[^>]*\bsrc="([^"]*)"', html)
+    assert srcs and all(u.startswith("/placeholders/") for u in srcs)
+    assert not re.search(r"""(?:src|href|srcset|poster|action)\s*=\s*["']?\s*(?:https?:)?//""", html, re.I)
+    assert not re.search(r"url\(\s*[\"']?\s*(?:https?:)?//", html, re.I)  # no third-party request
 
 
-def test_T04_US_default_blocks_2_x_placeholder_data_is_deterministic(out):
-    """US-default-blocks-2 (edge): the same Blocks always get the same placeholder data."""
+def test_T04_checklist_placeholder_data_is_deterministic(out):
+    """Task 04 Checklist (deterministic lorem): the same Blocks always get the same placeholder data."""
     assert out["hero"]["same"]
     assert all(v["same"] for v in out["types"].values())
 
 
-def test_T04_US_default_blocks_2_x_every_placeholder_photo_url_is_same_origin(out):
-    """US-default-blocks-2 (security): 9 bundled Photos, all under /placeholders/, none third-party, alt set."""
+def test_T04_checklist_every_placeholder_photo_url_is_same_origin(out):
+    """Task 04 Checklist (9 photos under /placeholders/): 9 bundled Photos, all under /placeholders/, none third-party, alt set."""
     photos = out["photos"]
     assert [p["url"] for p in photos] == [f"/placeholders/{n}.jpg" for n in range(1, 10)]
     assert all(p["alt"].strip() for p in photos)
 
 
 @pytest.mark.parametrize("n", range(1, 10))
-def test_T04_US_default_blocks_2_x_placeholder_photo_is_served(pw, server_up, n):
-    """US-default-blocks-2.4 (happy): GET /placeholders/N.jpg returns 200 as an image, with no cookies set."""
+def test_T04_verification_placeholder_photo_is_served(pw, server_up, n):
+    """Task 04 Verification (build check): GET /placeholders/N.jpg returns 200 as an image, with no cookies set."""
     req = pw.request.new_context()
     try:
         r = req.get(f"{BASE}/placeholders/{n}.jpg")
@@ -117,11 +121,12 @@ def test_T04_US_default_blocks_2_x_placeholder_photo_is_served(pw, server_up, n)
         req.dispose()
 
 
-def test_T04_US_default_blocks_2_x_unknown_placeholder_is_not_served(pw, server_up):
-    """US-default-blocks-2 (failure): a Photo outside the 9 bundled ones is not an image."""
+def test_T04_verification_unknown_placeholder_is_not_served(pw, server_up):
+    """Task 04 Verification: a Photo outside the 9 bundled ones is a 404, not an image or an HTML fallback."""
     req = pw.request.new_context()
     try:
         r = req.get(f"{BASE}/placeholders/10.jpg")
+        assert r.status == 404
         assert not r.headers.get("content-type", "").startswith("image/")
     finally:
         req.dispose()
