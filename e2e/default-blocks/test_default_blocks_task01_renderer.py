@@ -153,27 +153,27 @@ def _blocked(reason):
 
 def test_US_default_blocks_1_1_picker_lists_defaults():
     """US-default-blocks-1.1: picker lists Text, Timeline, Gallery, Carousel, 3x3 Photo Grid, Hero, Custom (blank)."""
-    _blocked("Add Block picker is default-blocks task 05")
+    _blocked("wizard wiring (template-wizard task 07); data half is in test_default_blocks_task05_add_block_picker.py")
 
 
 def test_US_default_blocks_1_2_hero_fields_and_markup():
     """US-default-blocks-1.2: Hero has Title, Subtitle, Cover photo and markup with {{title}} and {{coverPhoto.url}}."""
-    _blocked("Hero preset is default-blocks task 03 and the picker is task 05")
+    _blocked("wizard wiring (template-wizard task 07); data halves are in test_default_blocks_task03_hero_preset.py and test_default_blocks_task05_add_block_picker.py")
 
 
 def test_US_default_blocks_1_3_photo_grid_hides_fields_and_markup():
     """US-default-blocks-1.3: 3x3 Photo Grid step shows only name, classes, CSS and script."""
-    _blocked("picker is default-blocks task 05")
+    _blocked("wizard wiring (template-wizard task 07); data half is in test_default_blocks_task05_add_block_picker.py")
 
 
 def test_US_default_blocks_1_4_custom_blank():
     """US-default-blocks-1.4: Custom (blank) has no fields, empty markup and an Add field control."""
-    _blocked("picker is default-blocks task 05")
+    _blocked("wizard wiring (template-wizard task 07); data half is in test_default_blocks_task05_add_block_picker.py")
 
 
 def test_US_default_blocks_1_5_duplicate_field_name():
     """US-default-blocks-1.5: a second field named `title` shows "Field names must be unique" (spec text, exact)."""
-    _blocked("picker is default-blocks task 05 (field validation in the wizard is template-wizard task 08)")
+    _blocked("covered in template-wizard task 08 e2e (test_template_wizard_task08_custom_block_fields.py); the coverage check for all default-blocks IDs lives in this file")
 
 
 def test_US_default_blocks_1_6_invalid_field_name():
@@ -183,7 +183,7 @@ def test_US_default_blocks_1_6_invalid_field_name():
     letter, use only letters and digits, and be at most 40 characters". Spec and validator must be aligned
     before task 06 fills this test in.
     """
-    _blocked("picker is default-blocks task 05")
+    _blocked("covered only in part by template-wizard task 08 e2e: it asserts the validator message, not the spec wording, until spec and validator use the same message")
 
 
 def test_US_default_blocks_2_1_gallery_six_photos_with_alt():
