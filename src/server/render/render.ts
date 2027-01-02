@@ -83,16 +83,24 @@ const PLACEHOLDER_BODY = /^([A-Za-z][A-Za-z0-9]*)(?:\.(url|alt))?$/
 const ANCHOR_TAG = /<a\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi
 const REL_ATTR = /\srel\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi
 
-/** Forces the safe `rel` on every `<a>`, replacing any the author wrote. */
+/**
+ * Forces the safe `rel` on every `<a>`. It goes straight after the tag name so it
+ * is the first `rel` the HTML parser sees (the first duplicate attribute wins),
+ * whatever the author wrote. Author `rel` attributes are also stripped.
+ */
 function addAnchorRel(markup: string): string {
   return markup.replace(ANCHOR_TAG, (tag) => {
-    const bare = tag.replace(REL_ATTR, '')
-    const selfClosing = bare.endsWith('/>')
-    const head = bare.slice(0, selfClosing ? -2 : -1).replace(/\s+$/, '')
-    return `${head} rel="${ANCHOR_REL}"${selfClosing ? ' />' : '>'}`
+    const rest = tag.slice(2).replace(REL_ATTR, '')
+    return `${tag.slice(0, 2)} rel="${ANCHOR_REL}"${rest}`
   })
 }
 
+// Escaping depends on the placeholder type, not its position. `text` and `longText`
+// values use attribute-safe escaping so they cannot break out of a quoted attribute
+// (this is identical to text escaping in element content). A placeholder in a URL
+// attribute such as `href` is still NOT safe for untrusted data: the markup checker
+// (template-code-checks task 03) must restrict positions before any caller passes
+// User data.
 function fillPlaceholders(
   markup: string,
   block: TemplateBlock,
@@ -111,14 +119,14 @@ function fillPlaceholders(
       ? values[name]
       : undefined
     if (type === 'text' && part === undefined && typeof value === 'string') {
-      return escapeText(value)
+      return escapeAttr(value)
     }
     if (
       type === 'longText' &&
       part === undefined &&
       typeof value === 'string'
     ) {
-      return escapeText(value).replace(/\r\n|\r|\n/g, '<br>')
+      return escapeAttr(value).replace(/\r\n|\r|\n/g, '<br>')
     }
     if (
       type === 'photo' &&
@@ -144,6 +152,15 @@ function wrapScript(script: string, element: string): string {
   return `(function (root) {\n"use strict";\n${script}\n}).call(undefined, ${element})`
 }
 
+/**
+ * Renders a Template definition plus field data.
+ *
+ * Assumptions for callers (public page, task 02, per-iframe preview of ADR 0016):
+ * each script finds its element with `document.querySelector`, so the returned
+ * `html` must be in the DOM before any of `scripts` run (place scripts after the
+ * HTML), and a document must hold only one rendered Template (`[data-sm-template]`
+ * matches the first one).
+ */
 export function renderTemplate(
   definition: ValidDefinition,
   data: RenderData = {},

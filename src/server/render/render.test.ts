@@ -271,6 +271,32 @@ describe('privacy and environment', () => {
     expect(JSON.stringify(d)).toBe(snapshot)
   })
 
+  it('forced rel comes first even when the author hides a duplicate rel', () => {
+    for (const m of [
+      '<a/rel=opener href=/x>',
+      '<a href="/y"rel="opener">',
+      '<a rel href=/z>',
+    ]) {
+      const html = renderTemplate(def([block(0, { markup: m })])).html
+      expect(html).toContain('<a rel="noopener noreferrer nofollow"')
+    }
+  })
+
+  it('text values cannot break out of a quoted attribute', () => {
+    const b = block(0, {
+      markup: '<span title="{{t}}">{{l}}</span>',
+      fields: [
+        { name: 't', type: 'text' },
+        { name: 'l', type: 'longText' },
+      ],
+    } as never)
+    const { html } = renderTemplate(def([b]), {
+      [b.id]: { t: 'x" onclick="y', l: "a'b\nc" },
+    })
+    expect(html).toContain('title="x&quot; onclick=&quot;y"')
+    expect(html).toContain('a&#39;b<br>c')
+  })
+
   it('uses no Node or DOM globals (Workers compatible)', async () => {
     const { readFile } = await import('node:fs/promises')
     const src = await readFile(new URL('./render.ts', import.meta.url), 'utf8')
