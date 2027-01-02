@@ -324,3 +324,42 @@ describe('scopeCss declarations', () => {
     expect(m).toHaveLength(2)
   })
 })
+
+describe('review fixes', () => {
+  it.each(['body.dark', ':root:hover', 'html[lang]'])(
+    'rejects position on %s (scope-root compound)',
+    (sel) => {
+      rejects(
+        `${sel} { position: absolute !important }`,
+        'position is not allowed on the Block root',
+      )
+    },
+  )
+  it('allows position on a pseudo-element of the root', () => {
+    ok('body::before { position: absolute }')
+  })
+  it('rejects the all shorthand on root and wrapper rules', () => {
+    rejects('body { all: unset !important }', /all shorthand/)
+    rejects('[data-sm-block] { all: revert !important }', /all shorthand/, W)
+    rejects('p { ALL: initial }', /all shorthand/)
+  })
+  it.each([
+    'image("https://e.x")',
+    'element(#a)',
+    'cross-fade(50%, red, blue)',
+  ])('rejects %s', (v) => {
+    rejects(`p { background-image: ${v} }`, /not allowed/)
+  })
+  it('keeps keyframe names case-sensitive', () => {
+    const out = ok(
+      '@keyframes Fade { from { opacity: 0 } } @keyframes fade { from { opacity: 1 } } p { animation: Fade 1s }',
+    )
+    expect(out).toContain('@keyframes Fade-b1')
+    expect(out).toContain('@keyframes fade-b1')
+    expect(out).toContain('animation:Fade-b1 1s')
+  })
+  it('keeps escaped keyframe names valid', () => {
+    const out = ok('@keyframes \\31 a { from { opacity: 0 } }')
+    expect(out).toContain('@keyframes \\31 a-b1')
+  })
+})

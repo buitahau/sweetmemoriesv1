@@ -15,7 +15,7 @@
 - [x] Mapped roots only in the first compound, followed only by a space or `>`
 - [x] Reject mapped roots inside functional pseudo-classes, leading combinators, `:host`, `:host()`, `:host-context()`, `:scope`, `::slotted()` and `::part()`
 - [x] Reject `contain`, `content-visibility`, `position: fixed`, `position` on scope-root rules, `behavior`, `-moz-binding`, external `url()`, `image-set()` and `</style`
-- [x] Confirm the parser runs on Workers
+- [ ] Confirm the parser runs on Workers (open: css-tree `lib/data.js` uses `require('mdn-data/...')`; needs a real `pnpm build && pnpm start` probe through a server route, and an alias to `css-tree/dist/data.js` if `require` fails)
 
 ## Verification
 
@@ -28,5 +28,7 @@
 ## Notes
 
 - Implementation: `src/server/templates/css-scope.ts` (`scopeCss(css, scope)`), tests in `css-scope.test.ts`. Uses css-tree 3.
-- Workers: the bundle is plain JS with no Node imports (esbuild, browser platform): about 201 KB minified, 57 KB gzip.
+- Workers: NOT yet verified on the real Nitro `cloudflare-module` build. An esbuild browser-platform bundle is plain JS (css-tree `browser` field maps to `dist/data.js`): about 201 KB minified, 57 KB gzip.
 - Position is checked against an allowlist (static, relative, absolute, sticky), so `position: var(--x)` is rejected too.
+- Scope-root position ban covers any first compound with a mapped root and no following combinator (`body.dark`, `:root:hover`, `html[lang]`). `all` is rejected everywhere.
+- Open for ADR 0013: `transform`, `translate`, `scale` and negative margins on scope-root rules can move a Block's box over its neighbours. Currently left to human review.

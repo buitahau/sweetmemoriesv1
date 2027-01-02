@@ -317,6 +317,7 @@ describe('privacy and environment', () => {
     )
     expect(imports).toEqual([
       "import type { TemplateBlock, TemplateField, ValidDefinition, } from '../templates/definition'",
+      "import { PHOTO_PREFIX } from '../photo-prefix'",
     ])
     expect(src).not.toMatch(/\b(require|process|Buffer|window)\b/)
   })

@@ -5,7 +5,7 @@
 // Runs on Cloudflare Workers: css-tree is plain JS (no Node APIs, no eval).
 import * as csstree from 'css-tree'
 import type { CssNode } from 'css-tree'
-import { PHOTO_PREFIX } from '../render/render'
+import { PHOTO_PREFIX } from '../photo-prefix'
 
 export type CssScope = { kind: 'block'; id: string } | { kind: 'wrapper' }
 
@@ -20,10 +20,20 @@ const ALLOWED_POSITIONS = new Set(['static', 'relative', 'absolute', 'sticky'])
 const DENIED_PROPERTIES = new Map<string, string>([
   ['contain', 'The contain property is not allowed'],
   ['content-visibility', 'The content-visibility property is not allowed'],
+  ['all', 'The all shorthand is not allowed (it would reset containment)'],
   ['behavior', 'The behavior property is not allowed'],
   ['-moz-binding', 'The -moz-binding property is not allowed'],
 ])
-const DENIED_FUNCTIONS = new Set(['image-set', '-webkit-image-set', 'src'])
+const DENIED_FUNCTIONS = new Set([
+  'image-set',
+  '-webkit-image-set',
+  'src',
+  'image',
+  'element',
+  '-moz-element',
+  'cross-fade',
+  '-webkit-cross-fade',
+])
 const DENIED_PSEUDO_CLASSES = new Set(['host', 'host-context', 'scope'])
 const DENIED_PSEUDO_ELEMENTS = new Set(['slotted', 'part'])
 const ROOT_TYPES = new Set(['html', 'body'])
@@ -100,7 +110,7 @@ export function scopeCss(css: string, scope: CssScope): ScopeCssResult {
       const id =
         n.prelude.type === 'AtrulePrelude' ? n.prelude.children.first : null
       if (id && (id.type === 'Identifier' || id.type === 'String')) {
-        keyframeNames.add(id.type === 'Identifier' ? norm(id.name) : id.value)
+        keyframeNames.add(id.type === 'Identifier' ? id.name : id.value)
       }
     }
   }
@@ -128,8 +138,7 @@ export function scopeCss(css: string, scope: CssScope): ScopeCssResult {
         if (fn === 'url') fail('External URLs are not allowed', decl)
         else if (DENIED_FUNCTIONS.has(fn)) fail(`${fn}() is not allowed`, decl)
       } else if (isAnimation && node.type === 'Identifier') {
-        const n = norm(node.name)
-        if (keyframeNames.has(n)) node.name = renamed(n)
+        if (keyframeNames.has(node.name)) node.name = renamed(node.name)
       } else if (
         isAnimation &&
         node.type === 'String' &&
@@ -244,7 +253,13 @@ export function scopeCss(css: string, scope: CssScope): ScopeCssResult {
     for (const n of first) if (!topLevel.has(n)) out.push(n)
     const rest = nodes.slice(first.length)
     sel.children.fromArray([...out, ...rest])
-    return combinators.length === 0 && first.every((n) => topLevel.has(n))
+    // Any compound that starts with a mapped root and has no combinator after it
+    // (`body.dark`, `:root:hover`, `html[lang]`) still targets the scope element.
+    // A pseudo-element (`body::before`) targets a generated box, not the root.
+    return (
+      combinators.length === 0 &&
+      !first.some((n) => n.type === 'PseudoElementSelector')
+    )
   }
 
   function scopeRule(rule: csstree.Rule, inKeyframes = false) {
@@ -305,7 +320,7 @@ export function scopeCss(css: string, scope: CssScope): ScopeCssResult {
         fail('CSS parse error: invalid @keyframes', at)
         return
       }
-      if (id.type === 'Identifier') id.name = renamed(norm(id.name))
+      if (id.type === 'Identifier') id.name = renamed(id.name)
       else id.value = renamed(id.value)
       for (const r of at.block.children.toArray()) {
         if (r.type === 'Rule') scopeRule(r, true)
