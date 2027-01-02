@@ -312,9 +312,11 @@ describe('privacy and environment', () => {
   it('uses no Node or DOM globals (Workers compatible)', async () => {
     const { readFile } = await import('node:fs/promises')
     const src = await readFile(new URL('./render.ts', import.meta.url), 'utf8')
-    const imports = src.match(/^import .*$/gm) ?? []
+    const imports = (src.match(/^import [\s\S]*?from '.*'$/gm) ?? []).map((i) =>
+      i.replace(/\s+/g, ' '),
+    )
     expect(imports).toEqual([
-      "import type { TemplateBlock, ValidDefinition } from '../templates/definition'",
+      "import type { TemplateBlock, TemplateField, ValidDefinition, } from '../templates/definition'",
     ])
     expect(src).not.toMatch(/\b(require|process|Buffer|window)\b/)
   })
