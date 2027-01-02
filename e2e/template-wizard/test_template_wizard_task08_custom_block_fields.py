@@ -11,7 +11,7 @@ Case list (ID, type, session, script).
     T08-4  failure   admin  duplicate field names: "Field names must be unique", nothing saved
     T08-5  failure   admin  field name `Title!`: pattern error, nothing saved
     T08-6  edge      admin  a Gallery Block shows no fields list and no markup editor
-    T08-7  security  admin  an in-review Template shows the fields and markup read-only (no Add/Remove field)
+    T08-7  edge      admin  an in-review Template shows the fields and markup read-only (no Add/Remove field)
     COV    check     -      every case above has a test in this file
 Needs the seed variables and `pnpm build && pnpm start` (e2e/README.md); skips as BLOCKED otherwise. Screenshots: e2e/template-wizard/screenshots.
 Run (see e2e/README.md for the venv): E2E_BASE_URL=http://localhost:3000 pytest e2e/template-wizard/test_template_wizard_task08_custom_block_fields.py -rs
@@ -52,22 +52,32 @@ def _open(admin, block_types, status="draft", fields=None):
         pytest.skip(f"BLOCKED: {e}")
     page = admin[1].new_page()
     page.goto(f"{BASE}/admin/templates/{tid}/blocks/{BLOCK_1}", wait_until="networkidle")
-    _step_bar(page)
+    _step_bar(page, status)
     return tid, page
 
 
-def _step_bar(page):
-    """Wizard convention: Back, Next and Save on every step; Publish never on a Block step."""
+def _step_bar(page, status):
+    """Wizard convention: Back, Next and Save on every step. The Block step is the last step (one Block per seeded Template):
+    a draft offers "Submit for review" and a disabled Next; a Template in review has no Submit and a disabled Save."""
     for name in ("Back", "Next", "Save"):
         expect(page.get_by_role("button", name=name, exact=True)).to_be_visible()
-    expect(page.get_by_role("button", name="Publish", exact=True)).to_have_count(0)
+    submit = page.get_by_role("button", name="Submit for review", exact=True)
+    next_ = page.get_by_role("button", name="Next", exact=True)
+    expect(next_).to_be_disabled()
+    expect(next_).to_have_accessible_description("This is the last step")
+    if status == "draft":
+        expect(submit).to_be_visible()
+    else:
+        expect(submit).to_have_count(0)
+        expect(page.get_by_role("button", name="Save", exact=True)).to_be_disabled()
 
 
-def _assert_not_saved(page, tid, revision):
+def _assert_not_saved(page, tid, revision, block):
+    """Nothing was saved: same revision and the whole Block equals the value captured before Save."""
     expect(page.get_by_text("Saved", exact=True)).to_have_count(0)
     row = template_row(BASE, tid)
     assert row[1] == revision, "revision changed: something was saved"
-    assert _block(tid)["fields"] == []
+    assert _block(tid) == block, "Block changed: something was saved"
 
 
 def _add_field(page, n, name, label, ftype):
@@ -150,25 +160,25 @@ def test_T08_3_hint_lists_placeholders_and_updates(admin):
 def test_T08_4_duplicate_field_names_rejected(admin):
     """T08-4 (failure, admin): Given two fields named "title", When Ada saves, Then "Field names must be unique" is shown and nothing is saved."""
     tid, page = _open(admin, ["custom"])
-    revision = template_row(BASE, tid)[1]
+    revision, block = template_row(BASE, tid)[1], _block(tid)
     _add_field(page, 1, "title", "Title", "text")
     _add_field(page, 2, "title", "Other", "text")
     _save(page)
     expect(page.get_by_text("Field names must be unique")).to_be_visible()
     _shot(page, "T08_4_duplicate")
-    _assert_not_saved(page, tid, revision)
+    _assert_not_saved(page, tid, revision, block)
 
 
 def test_T08_5_invalid_field_name_rejected(admin):
     """T08-5 (failure, admin): Given a field named "Title!", When Ada saves, Then the name pattern error is shown and nothing is saved."""
     tid, page = _open(admin, ["custom"])
-    revision = template_row(BASE, tid)[1]
+    revision, block = template_row(BASE, tid)[1], _block(tid)
     _add_field(page, 1, "Title!", "Title", "text")
     _save(page)
     expect(page.get_by_text("Field name must start with a lowercase letter, use only letters and digits, and be at most 40 characters")).to_be_visible()
     expect(page.get_by_label("Field 1 name", exact=True)).to_have_attribute("aria-invalid", "true")
     _shot(page, "T08_5_pattern")
-    _assert_not_saved(page, tid, revision)
+    _assert_not_saved(page, tid, revision, block)
 
 
 def test_T08_6_hidden_for_built_in_block(admin):
@@ -183,7 +193,7 @@ def test_T08_6_hidden_for_built_in_block(admin):
 
 
 def test_T08_7_read_only_in_review(admin):
-    """T08-7 (security, admin): Given a Template in review with a field, Then the custom Block's fields and markup cannot be edited."""
+    """T08-7 (edge, admin): Given a Template in review with a field, Then the browser controls for the custom Block's fields and markup are read-only. The server refusing such a save is covered by the task 02 and 03 suites."""
     fields = [{"name": "title", "label": "Title", "type": "text"}]
     tid, page = _open(admin, ["custom"], status="in_review", fields=fields)
     before = template_row(BASE, tid)
