@@ -3,7 +3,11 @@
 // dependencies, so it runs on Workers and in the browser, for the preview and
 // later for public pages. Only Block fields are ever substituted: never User data
 // or `created_by`.
-import type { TemplateBlock, ValidDefinition } from '../templates/definition'
+import type {
+  TemplateBlock,
+  TemplateField,
+  ValidDefinition,
+} from '../templates/definition'
 
 export const PHOTO_PREFIX = '/placeholders/'
 
@@ -25,6 +29,10 @@ export type RenderOptions = {
   photoPrefix?: string
   /** Markup for Blocks that do not carry their own (built-in types). */
   resolveMarkup?: (block: TemplateBlock) => string | undefined
+  /** Fields for Blocks that do not carry their own (built-in types). */
+  resolveFields?: (block: TemplateBlock) => TemplateField[] | undefined
+  /** Code-owned base CSS for a Block (built-in types), added before its own CSS. */
+  resolveCss?: (block: TemplateBlock) => string | undefined
 }
 
 export type RenderResult = { html: string; css: string; scripts: string[] }
@@ -99,11 +107,11 @@ function addAnchorRel(markup: string): string {
 // User data.
 function fillPlaceholders(
   markup: string,
-  block: TemplateBlock,
+  fields: TemplateField[],
   values: Record<string, FieldValue | undefined>,
   prefix: string,
 ): string {
-  const types = new Map((block.fields ?? []).map((f) => [f.name, f.type]))
+  const types = new Map(fields.map((f) => [f.name, f.type]))
   // Single pass: substituted values are never re-scanned for placeholders.
   return markup.replace(PLACEHOLDER, (_m, body: string) => {
     const parsed = PLACEHOLDER_BODY.exec(body.trim())
@@ -184,13 +192,15 @@ export function renderTemplate(
     const markup = block.markup ?? options.resolveMarkup?.(block) ?? ''
     const inner = fillPlaceholders(
       addAnchorRel(markup),
-      block,
+      block.fields ?? options.resolveFields?.(block) ?? [],
       data[block.id] ?? {},
       prefix,
     )
     sections.push(
       `<section data-sm-block="${escapeAttr(block.id)}" class="${escapeAttr(block.classes)}"><div data-sm-root>${inner}</div></section>`,
     )
+    const baseCss = options.resolveCss?.(block)
+    if (baseCss && baseCss.trim() !== '') css.push(baseCss)
     if (block.compiledCss.trim() !== '') css.push(block.compiledCss)
     if (block.script.trim() !== '' && SAFE_ID.test(block.id)) {
       scripts.push(
