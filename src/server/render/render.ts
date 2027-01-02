@@ -31,11 +31,27 @@ export type RenderOptions = {
   resolveMarkup?: (block: TemplateBlock) => string | undefined
   /** Fields for Blocks that do not carry their own (built-in types). */
   resolveFields?: (block: TemplateBlock) => TemplateField[] | undefined
-  /** Code-owned base CSS for a Block (built-in types), added before its own CSS. */
+  /** Code-owned base CSS for a Block (built-in types), added before its own CSS and scoped to it. */
   resolveCss?: (block: TemplateBlock) => string | undefined
 }
 
 export type RenderResult = { html: string; css: string; scripts: string[] }
+
+/**
+ * Prefixes every selector of code-owned base CSS (plain `sel { decls }` rules, no
+ * at-rules) with `[data-sm-block="<id>"] ` so it applies to that Block only.
+ */
+export function scopeBaseCss(css: string, blockId: string): string {
+  const prefix = `[data-sm-block="${blockId}"] `
+  return css.replace(
+    /(^|\})\s*([^{}]+)\{/g,
+    (_m, open: string, sels: string) =>
+      `${open} ${sels
+        .split(',')
+        .map((s) => prefix + s.trim())
+        .join(', ')} {`,
+  )
+}
 
 export function escapeText(value: string): string {
   return value
@@ -200,7 +216,9 @@ export function renderTemplate(
       `<section data-sm-block="${escapeAttr(block.id)}" class="${escapeAttr(block.classes)}"><div data-sm-root>${inner}</div></section>`,
     )
     const baseCss = options.resolveCss?.(block)
-    if (baseCss && baseCss.trim() !== '') css.push(baseCss)
+    if (baseCss && baseCss.trim() !== '' && SAFE_ID.test(block.id)) {
+      css.push(scopeBaseCss(baseCss, block.id))
+    }
     if (block.compiledCss.trim() !== '') css.push(block.compiledCss)
     if (block.script.trim() !== '' && SAFE_ID.test(block.id)) {
       scripts.push(

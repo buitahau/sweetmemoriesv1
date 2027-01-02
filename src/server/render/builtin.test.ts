@@ -122,10 +122,62 @@ describe('built-in markup', () => {
     for (const t of types) {
       const { css } = BUILT_IN_BLOCKS[t]
       expect(css).not.toMatch(/@import|url\(|expression|<\/style/i)
-      for (const sel of css.matchAll(/(?:^|\})\s*([^{}]+)\{/g)) {
-        expect(sel[1].trim()).toMatch(/^\.sm-/)
+      for (const rule of css.matchAll(/(?:^|\})\s*([^{}]+)\{/g)) {
+        for (const sel of rule[1].split(',')) {
+          expect(sel.trim()).toMatch(/^\.sm-/)
+        }
       }
     }
+  })
+
+  it('prefixes every emitted base selector with the Block scope', () => {
+    for (const t of types) {
+      if (!BUILT_IN_BLOCKS[t].css) continue
+      const b = blockOf(t)
+      const { css } = render(t)
+      const scope = `[data-sm-block="${b.id}"] `
+      const rules = css.split('\n').slice(1).join(' ')
+      for (const rule of rules.matchAll(/(?:^|\})\s*([^{}]+)\{/g)) {
+        for (const sel of rule[1].split(',')) {
+          expect(sel.trim().startsWith(scope + '.sm-')).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('does not style a custom Block that uses sm-* classes', () => {
+    const custom: TemplateBlock = {
+      ...blockOf('custom'),
+      markup: '<ul class="sm-carousel"><li>x</li></ul>',
+      fields: [],
+    }
+    const def: ValidDefinition = {
+      version: 1,
+      wrapper: { classes: '', css: '', compiledCss: '', script: '' },
+      blocks: [custom],
+    }
+    const r = renderTemplate(def, {}, { resolveCss: resolveBuiltInCss })
+    expect(r.css).not.toContain('sm-carousel')
+  })
+
+  it('emits base CSS after wrapper CSS and before the Block own CSS', () => {
+    const b = { ...blockOf('gallery'), compiledCss: '/*own*/' }
+    const def: ValidDefinition = {
+      version: 1,
+      wrapper: { classes: '', css: '', compiledCss: '/*wrap*/', script: '' },
+      blocks: [b],
+    }
+    const { css } = renderTemplate(
+      def,
+      {},
+      { resolveMarkup: resolveBuiltInMarkup, resolveCss: resolveBuiltInCss },
+    )
+    const w = css.indexOf('/*wrap*/')
+    const base = css.indexOf('.sm-gallery')
+    const own = css.indexOf('/*own*/')
+    expect(w).toBeGreaterThan(-1)
+    expect(base).toBeGreaterThan(w)
+    expect(own).toBeGreaterThan(base)
   })
 
   it('resolvers return nothing for custom Blocks', () => {
