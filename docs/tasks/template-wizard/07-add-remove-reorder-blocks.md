@@ -1,6 +1,6 @@
 # 07 Add, remove and reorder Blocks
 
-**Status:** todo
+**Status:** done
 **Side:** front-end
 **Size:** S
 **Dependencies:** 06, [default-blocks 05](../default-blocks/05-add-block-picker.md)
@@ -9,14 +9,14 @@
 
 ## Checklist
 
-- [ ] "Add Block" opens the picker, saves immediately and opens the new step
-- [ ] Remove with confirmation, saved immediately
-- [ ] Move up and down, saved immediately
-- [ ] Add disabled at 20 Blocks
-- [ ] The "Add your first Block" step when there are none
-- [ ] Conflict handling as in 03
+- [x] "Add Block" opens the picker, saves immediately and opens the new step
+- [x] Remove with confirmation, saved immediately
+- [x] Move up and down, saved immediately
+- [x] Add disabled at 20 Blocks
+- [x] The "Add your first Block" step when there are none
+- [x] Conflict handling as in 03
 
 ## Verification
 
-- [ ] Vitest: each action calls save once with the new order and positions
-- [ ] Vitest: cancelling a removal makes no call; disabled at 20; the empty-Template step with Next disabled and no Submit; the URL keeps the Block id after a reorder
+- [x] Vitest: each action calls save once with the new order and positions
+- [x] Vitest: cancelling a removal makes no call; disabled at 20; the empty-Template step with Next disabled and no Submit; the URL keeps the Block id after a reorder

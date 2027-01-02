@@ -1,10 +1,13 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { getTemplateForWizard } from '../../../../../server/templates/save.fn'
 
 export const Route = createFileRoute('/admin/templates/$templateId/blocks/')({
   // "Add your first Block" only exists while there are no Blocks; otherwise open the first one.
   loader: async ({ params, parentMatchPromise }) => {
     const parent = await parentMatchPromise
-    const first = parent.loaderData?.definition.blocks[0]
+    // Blocks may have been added or removed in this wizard since the layout loaded.
+    const fresh = await getTemplateForWizard({ data: params.templateId })
+    const first = (fresh ?? parent.loaderData)?.definition.blocks[0]
     if (first) {
       throw redirect({
         to: '/admin/templates/$templateId/blocks/$blockId',
