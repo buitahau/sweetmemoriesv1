@@ -33,3 +33,11 @@
 - Position is checked against an allowlist (static, relative, absolute, sticky), so `position: var(--x)` is rejected too.
 - Scope-root position ban covers any first compound with a mapped root and no following combinator (`body.dark`, `:root:hover`, `html[lang]`). `all` is rejected everywhere.
 - Open for ADR 0013: `transform`, `translate`, `scale` and negative margins on scope-root rules can move a Block's box over its neighbours. Currently left to human review.
+
+## Summary
+
+- **Built:** backend-only CSS scoper `scopeCss(css, scope)` in `src/server/templates/css-scope.ts` (css-tree 3): at-rule allowlist, selector prefixing, mapped roots, containment bans, keyframes renaming. css-tree aliased to its ESM build in `vite.config.ts` so it runs on Workers. No route or UI yet.
+- **PRs:** [#260](https://github.com/buitahau/sweetmemoriesv1/pull/260) (merge commit `1c7ee74`).
+- **Tested on dev (PASS for the testable scope):** `pnpm test` 881 passed across 69 files (`css-scope.test.ts` 54 passed); typecheck and lint clean. Curl: `/api/health` 200; `/api/auth/get-session` 200 null with no `Set-Cookie`; `/api/templates` 404; `POST /api/templates/scope` 404 (no public scoper route). Task e2e headed: 22 passed, 13 skipped as blocked until preview, Save and Submit UI exist (browser preview cases use a local `page.set_content`, not dev). deploy-dev run 53258640461 succeeded on `1c7ee74`. `e2e/project-skeleton` headed against dev: 12 passed. No screenshots (backend only).
+- **Evidence:** `/tmp/sm-test-01/task01-junit.xml`, `/tmp/sm-test-01/headed_plugin.py`, `/tmp/sm-test-01/body.txt`, `/tmp/sm-test-01/h.txt`.
+- **Fix cycles:** 0.
